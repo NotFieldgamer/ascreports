@@ -1,0 +1,27 @@
+{
+  "name": "ascreports",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Private astrology accounts, charts, gochar and complete reports",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@supabase/supabase-js": "2.120.0",
+    "astronomy-engine": "2.1.19",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

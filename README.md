@@ -1,0 +1,55 @@
+# Ascreports
+
+A personal astrology web app with private accounts, multiple saved people, 18 divisional charts, 36 dashas, strengths, annual charts and complete practitioner reports. Modern Manrope typography, a soft neumorphic menu, light/dark themes and an installable app shell.
+
+## Run
+
+Node.js 22 or newer:
+
+```powershell
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:4173. `npm run build` creates the self-contained `dist` output for Vercel. Application source lives in `web`; generated output is ignored by Git. Calculation libraries and fonts are bundled.
+
+## Accounts and data
+
+The interface includes public signup, email/password login, recovery/password changes, logout, private cloud workspaces and private screenshot storage. Each account can create and edit multiple people/charts. Database policies isolate accounts; revision checks detect changes from another device.
+
+**Cloud auth is awaiting your Supabase project configuration.** Without it, signup submission is disabled and the complete local workspace remains usable. Supply the project URL and publishable key, apply the SQL migration and configure auth redirects/email delivery using [SUPABASE_SETUP.md](SUPABASE_SETUP.md). No service-role key is needed.
+
+Local data is not silently uploaded after login. To transfer from the earlier app, export a workspace backup and import it into your new account. Screenshots are attached separately.
+
+## Gochar explorer
+
+- Choose a date/time from years 1–9998, timezone and optional UTC offset for repeated/historical local times.
+- Read from natal Lagna, Moon, Sun, AL, UL, AK, AmK or Ghatika Lagna.
+- All planets, slow planets, nodes, classical planets, faster planets or a custom selection.
+- Lahiri/KP ayanamsa and classical graha/Jaimini rasi aspects.
+- Natal overlay, Rasi sky chart, natal divisional matrix, nakshatras/padas/star/sub-lords, Tara count, SAV/BAV support, Jaimini contacts and comparison dates.
+- One- to 24-month ingress calendars, plus previous/next-day and now controls.
+- PDF, HTML and JSON gochar exports, plus an optional selected-gochar widget in the full report.
+
+Transit planets remain in Rasi; divisional rows remain natal, as required by the original brief. Distant historical/future calculations have lower ephemeris confidence.
+
+## Reports and calculations
+
+The previous complete report content and calculation conventions are retained, including all 18 vargas, 32 natal plus 4 annual dasha systems, strengths, SAV/BAV, KP, lagnas/upagrahas, Jaimini, annual Sahams/Sarvatobhadra and separate practitioner system sections. Select annual years individually or in ranges. All selected widgets and custom notes are included in PDF, printable HTML and JSON.
+
+See [CALCULATIONS.md](CALCULATIONS.md) for calculation variants, source priority, accuracy boundaries and references. JHora/practitioner imports remain authoritative. Direct PDF uses a Latin font; Unicode HTML supports Print / Save PDF for other scripts.
+
+## Deployment
+
+Personal project: `NotFieldgamer/ascreports` (private). Vercel project: `ascreports` in `notfieldgamers-projects`. Production output is `dist`; settings are in `vercel.json`. Add the two public Supabase environment values in Vercel and redeploy when ready.
+
+```powershell
+npm run check
+npm test
+npm run build
+vercel --prod
+```
+
+The GitHub workflow runs syntax checks, tests and a production build on pushes and pull requests. The test suite includes real PostgreSQL RLS tests through PGlite, cross-account storage policies, revision-safe saving, timezone/DST handling, gochar boundaries and original calculation/report checks. Live email authentication needs the actual Supabase/SMTP project settings before it can be verified.
+
+Read [SECURITY.md](SECURITY.md) for the account/private-data model. Keep `.env.local`, `.vercel`, credentials and user exports out of Git.

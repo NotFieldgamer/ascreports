@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#25344d">
+  <meta name="description" content="Your personal astrology studio. Private birth profiles, 36 dashas, any-year annual charts, gochar exploration and complete reports.">
+  <title>Ascreports · Your Personal Chart Studio</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./modern.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script defer src="./vendor/astronomy.min.js"></script>
+  <script defer src="./vendor/jspdf.min.js"></script>
+  <script defer src="./vendor/autotable.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="app"><div class="initial-loading">Preparing your astrology workspace…</div></div>
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>This application needs JavaScript enabled to calculate charts.</noscript>
+</body>
+</html>

@@ -1,0 +1,71 @@
+import {PLANETS,LORDS,SIGNS,DAY,norm,signOf,houseFrom,ascendant,ayanamsa,tropicalLongitude,nakshatra,arudhas,vargaSign} from './engine.js';
+
+const WEEK=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
+const HORA=['Saturn','Jupiter','Mars','Sun','Venus','Mercury','Moon'];
+export const SPECIAL_NAMES=['Bhava','Hora','Ghatika','Vighati','Varnada','Sree','Indu','Pranapada','Kunda','Bhrigu Bindu'];
+export const UPAGRAHA_NAMES=['Maandi','Gulika','Kaala','Mrityu','Artha Praharaka','Yama Ghantaka','Dhuma','Vyatipata','Parivesha','Indrachapa','Upaketu'];
+export function localParts(instant,tz){
+  const raw=new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(instant));
+  const p=Object.fromEntries(raw.filter(x=>x.type!=='literal').map(x=>[x.type,+x.value]));
+  return {...p,date:`${String(p.year).padStart(4,'0')}-${String(p.month).padStart(2,'0')}-${String(p.day).padStart(2,'0')}`,time:`${String(p.hour).padStart(2,'0')}:${String(p.minute).padStart(2,'0')}:${String(p.second).padStart(2,'0')}`};
+}
+export function utcDate(year,month=0,day=1,hour=0,minute=0,second=0){const d=new Date(0);d.setUTCFullYear(year,month,day);d.setUTCHours(hour,minute,second,0);return d;}
+function weekday(instant,tz){const p=localParts(instant,tz);return utcDate(p.year,p.month-1,p.day).getUTCDay();}
+export function solarContext(instant,profile){
+  const A=globalThis.Astronomy,date=new Date(instant),observer=new A.Observer(+profile.lat,+profile.lon,0);
+  const find=(direction,limit)=>A.SearchRiseSet('Sun',observer,direction,date,limit)?.date;
+  const previousRise=find(1,-2),nextRise=find(1,2),previousSet=find(-1,-2),nextSet=find(-1,2);
+  if(!previousRise||!nextRise||!previousSet||!nextSet)return {available:false,reason:'Sunrise / sunset is absent within two days at this latitude; time-derived points require a supplied convention.'};
+  const isDay=+previousRise>+previousSet,start=isDay?previousRise:previousSet,end=isDay?nextSet:nextRise;
+  const dayLord=WEEK[weekday(previousRise,profile.tz)],elapsed=(+date-+previousRise)/60000;
+  const fraction=Math.min(1,Math.max(0,(+date-+start)/(+end-+start))),horaNumber=(isDay?0:12)+Math.min(11,Math.floor(fraction*12));
+  const horaLord=HORA[norm(HORA.indexOf(dayLord)+horaNumber,7)];
+  return {available:true,isDay,previousRise:+previousRise,nextRise:+nextRise,previousSet:+previousSet,nextSet:+nextSet,start:+start,end:+end,elapsedMinutes:elapsed,fraction,dayLord,weekday:WEEK.indexOf(dayLord),horaLord,horaNumber:horaNumber+1,dayHours:(isDay?+nextSet-+previousRise:+previousSet-+previousRise)/3600000};
+}
+export function midheaven(instant,longitude){
+  const A=globalThis.Astronomy,T=(+new Date(instant)-Date.UTC(2000,0,1,12))/(36525*DAY),e=(23.4392911-.0130042*T)*Math.PI/180,theta=norm(A.SiderealTime(new Date(instant))*15+longitude)*Math.PI/180;
+  return norm(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(e))*180/Math.PI-ayanamsa(instant));
+}
+export function declination(planet,instant){
+  const A=globalThis.Astronomy,date=new Date(instant);return A.EquatorFromVector(A.RotateVector(A.Rotation_EQJ_EQD(date),A.GeoVector(planet,date,true))).dec;
+}
+export function varnadaSign(ascSign,horaSign){
+  const a=ascSign%2===0?ascSign+1:12-ascSign,b=horaSign%2===0?horaSign+1:12-horaSign;
+  const count=ascSign%2===horaSign%2?a+b:Math.abs(a-b);
+  return ascSign%2===0?norm(count-1,12):norm(12-count,12);
+}
+export function calculatePoints(model){
+  const p=model.planets,c=model.vargas[1].signs,solar=solarContext(model.birth,model.profile),specials={},upagrahas={},events={},sources={};
+  const at=time=>ascendant(new Date(time),+model.profile.lat,+model.profile.lon);
+  if(solar.available){
+    const sunriseSun=norm(tropicalLongitude('Sun',new Date(solar.previousRise))-ayanamsa(new Date(solar.previousRise)));
+    for(const [name,rate]of [['Bhava',.25],['Hora',.5],['Ghatika',1.25],['Vighati',15]])specials[name]=norm(sunriseSun+solar.elapsedMinutes*rate);
+    specials.Varnada=varnadaSign(c.Ascendant,signOf(specials.Hora))*30+p.Ascendant.degree;
+    specials.Pranapada=norm(p.Sun.longitude+solar.elapsedMinutes*5+[0,240,120][c.Sun%3]);
+    const first=norm(solar.weekday+(solar.isDay?0:4),7),part=(solar.end-solar.start)/8;
+    for(const [name,planet,middle]of [['Gulika','Saturn',false],['Maandi','Saturn',true],['Kaala','Sun',true],['Mrityu','Mars',true],['Artha Praharaka','Mercury',true],['Yama Ghantaka','Jupiter',true]]){
+      const index=norm(WEEK.indexOf(planet)-first,7),time=solar.start+(index+(middle?.5:0))*part;upagrahas[name]=at(time);events[name]=new Date(time).toISOString();
+    }
+  }
+  specials.Sree=norm(p.Ascendant.longitude+nakshatra(p.Moon.longitude).fraction*360);
+  specials.Kunda=norm(p.Ascendant.longitude*81);
+  specials['Bhrigu Bindu']=norm(p.Rahu.longitude+norm(p.Moon.longitude-p.Rahu.longitude)/2);
+  const kala={Sun:30,Moon:16,Mars:6,Mercury:8,Jupiter:10,Venus:12,Saturn:1};
+  const sum=kala[LORDS[norm(c.Ascendant+8,12)]]+kala[LORDS[norm(c.Moon+8,12)]],induCount=norm(sum,12)||12;
+  specials.Indu=norm(c.Moon+induCount-1,12)*30+p.Moon.degree;
+  upagrahas.Dhuma=norm(p.Sun.longitude+133+1/3);upagrahas.Vyatipata=norm(-upagrahas.Dhuma);upagrahas.Parivesha=norm(upagrahas.Vyatipata+180);upagrahas.Indrachapa=norm(-upagrahas.Parivesha);upagrahas.Upaketu=norm(p.Sun.longitude-30);
+  Object.assign(specials,model.overrides.specialLagnas||{});Object.assign(upagrahas,model.overrides.upagrahas||{});
+  for(const name of Object.keys(model.overrides.upagrahas||{}))delete events[name];
+  for(const name of Object.keys(specials))sources[name]=model.overrides.specialLagnas?.[name]!=null?'JHora / practitioner':'Calculated';
+  for(const name of Object.keys(upagrahas))sources[name]=model.overrides.upagrahas?.[name]!=null?'JHora / practitioner':'Calculated';
+  const vargaPoints={};for(const [id,v]of Object.entries(model.vargas)){vargaPoints[id]={arudhas:arudhas(v.signs,id==='1'?model.overrides.arudhas:undefined),specials:Object.fromEntries(Object.entries(specials).map(([k,l])=>[k,vargaSign(l,+id)])),upagrahas:Object.fromEntries(Object.entries(upagrahas).map(([k,l])=>[k,vargaSign(l,+id)]))};}
+  return {specials,upagrahas,solar,events,sources,vargaPoints,method:'Bhava/Hora/Ghatika/Vighati: sunrise Sun plus 0.25/0.5/1.25/15 degrees per elapsed minute. Varnada: B.V. Raman parity count. Gulika: start of Saturn eighth; Maandi: midpoint. Seven weekday lords wrap in order; the last eighth is unruled. Night starts with the fifth weekday lord.'};
+}
+// Classical Pachakadi relationship table: target planet, required house and inimical marker.
+const PACHAKADI={Sun:[['Saturn',6,true],['Mars',7,false],['Jupiter',9,false],['Venus',11,false]],Moon:[['Venus',7,false],['Mars',9,false],['Saturn',11,false],['Sun',3,false]],Mars:[['Sun',2,false],['Moon',6,false],['Saturn',11,false],['Mercury',12,true]],Mercury:[['Moon',2,false],['Jupiter',4,false],['Venus',5,false],['Mars',3,true]],Jupiter:[['Saturn',6,true],['Mars',5,false],['Moon',7,false],['Sun',12,false]],Venus:[['Moon',2,false],['Mercury',6,false],['Sun',12,false],['Saturn',4,true]],Saturn:[['Venus',3,false],['Moon',11,false],['Jupiter',6,true],['Mars',7,false]]};
+export function pachakadi(model,id=1){const c=model.vargas[id].signs;return Object.entries(PACHAKADI).flatMap(([planet,rules])=>rules.map(([other,required,enemy],i)=>({planet,relation:['Pachaka','Bodhaka','Karaka','Vedhaka'][i],other,required,actual:houseFrom(c[other],c[planet]),active:houseFrom(c[other],c[planet])===required,enemy})));}
+export function marakaIndicators(model,id=1){
+  const c=model.vargas[id].signs,lagna=c.Ascendant,h2=norm(lagna+1,12),h7=norm(lagna+6,12),lords=[...new Set([LORDS[h2],LORDS[h7]])],occupants=PLANETS.filter(p=>c[p]===h2||c[p]===h7),badhaka=norm(lagna+[10,8,6][lagna%3],12);
+  const associates=PLANETS.filter(p=>!lords.includes(p)&&lords.some(l=>c[p]===c[l]));
+  return {houses:[h2,h7],lords,occupants,associates,badhaka,badhakaLord:LORDS[badhaka],lagnaLord:LORDS[lagna],eighthLord:LORDS[norm(lagna+7,12)],twelfthLord:LORDS[norm(lagna+11,12)],note:'Classical house/lord indicators for practitioner assessment. These labels alone do not determine death, disease or an event date.'};
+}
