@@ -15,9 +15,9 @@ Open http://127.0.0.1:4173. `npm run build` creates the self-contained `dist` ou
 
 ## Accounts and data
 
-The interface includes public signup, email/password login, recovery/password changes, logout, private cloud workspaces and private screenshot storage. Each account can create and edit multiple people/charts. Database policies isolate accounts; revision checks detect changes from another device.
+Authentication uses Clerk’s sign-in, public signup, recovery and account-management components. Supabase stores private chart workspaces and screenshots using the native Clerk integration. Each account can create and edit multiple people/charts. Database policies isolate accounts; revision checks detect changes from another device.
 
-**Cloud auth is awaiting your Supabase project configuration.** Without it, signup submission is disabled and the complete local workspace remains usable. Supply the project URL and publishable key, apply the SQL migration and configure auth redirects/email delivery using [SUPABASE_SETUP.md](SUPABASE_SETUP.md). No service-role key is needed.
+**Clerk activation is awaiting your publishable key; database setup can follow later.** The complete local workspace remains usable. Add the Clerk publishable key, Supabase project URL and Supabase publishable key, enable their native integration and apply the latest SQL migration using [SUPABASE_SETUP.md](SUPABASE_SETUP.md). No Clerk secret key or Supabase service-role key is needed. A Clerk development key supports personal testing on the Vercel subdomain; Clerk production requires a custom domain you own.
 
 Local data is not silently uploaded after login. To transfer from the earlier app, export a workspace backup and import it into your new account. Screenshots are attached separately.
 
@@ -41,7 +41,7 @@ See [CALCULATIONS.md](CALCULATIONS.md) for calculation variants, source priority
 
 ## Deployment
 
-Personal project: `NotFieldgamer/ascreports` (private). Vercel project: `ascreports` in `notfieldgamers-projects`. Production output is `dist`; settings are in `vercel.json`. Add the two public Supabase environment values in Vercel and redeploy when ready.
+Personal project: [NotFieldgamer/ascreports](https://github.com/NotFieldgamer/ascreports) (private). Live app: [ascreports.vercel.app](https://ascreports.vercel.app). Vercel project: `ascreports` in `notfieldgamers-projects`. Production output is `dist`; settings are in `vercel.json`. Add `PUBLIC_CLERK_PUBLISHABLE_KEY`, `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel and redeploy when ready.
 
 ```powershell
 npm run check
@@ -50,6 +50,6 @@ npm run build
 vercel --prod
 ```
 
-The GitHub workflow runs syntax checks, tests and a production build on pushes and pull requests. The test suite includes real PostgreSQL RLS tests through PGlite, cross-account storage policies, revision-safe saving, timezone/DST handling, gochar boundaries and original calculation/report checks. Live email authentication needs the actual Supabase/SMTP project settings before it can be verified.
+The GitHub workflow runs syntax checks, tests and a production build on pushes and pull requests. Tests cover real PostgreSQL RLS through PGlite, fresh/upgrade Clerk migrations, cross-account storage policies, session-bound tokens, revision-safe saving, timezone/DST handling, gochar boundaries and original calculations/reports. Live Clerk signup, verification, recovery and cross-device saving need the actual project configuration before they can be verified.
 
 Read [SECURITY.md](SECURITY.md) for the account/private-data model. Keep `.env.local`, `.vercel`, credentials and user exports out of Git.

@@ -1,33 +1,50 @@
-# Enable private accounts
+# Enable Clerk accounts and private chart saving
 
-The app is deployed with a working local workspace. Cloud signup, login, private screenshots and cross-device chart saving become available after these project settings are supplied. No astrology API, AI API, database password or service-role key is needed by the app.
+Ascreports uses **Clerk for authentication** and **Supabase for the database and private screenshots**. Both can be configured later; the full local chart/report workspace works now. No astrology API, AI API, Clerk secret key, database password or Supabase service-role key is needed in this app.
+
+## 1. Configure Clerk
+
+Create an application in the [Clerk Dashboard](https://dashboard.clerk.com). Allow public signup and choose your sign-in methods, such as email and password. Clerk’s components handle signup verification, recovery and account security according to those settings. Keep development and production keys separate.
+
+Copy the **Publishable Key**, beginning `pk_test_…` or `pk_live_…`, from API keys. The app loads the official [Clerk JavaScript SDK](https://clerk.com/docs/js-frontend/getting-started/quickstart) only when this key exists.
+
+For personal testing at [ascreports.vercel.app](https://ascreports.vercel.app), use a development instance/key. Clerk’s production instance requires a custom domain you own and DNS configuration; a `*.vercel.app` subdomain cannot serve as that production domain. See [Clerk’s Vercel guide](https://clerk.com/docs/guides/development/deployment/vercel). Add the custom domain to Vercel before switching to a production Clerk instance.
+
+The app sets sign-in and signup URLs to `/?auth=signin` and `/?auth=signup` on its own origin and returns completed sign-in to `/#overview`. It uses hash routing within the Clerk components. Configure the app’s home URL in the Clerk Dashboard for the environment you use. Enable public signup rather than an invite-only restriction.
+
+## 2. Connect Supabase to Clerk
 
 1. Create a Supabase project in your account. Keep its database password in your own password manager.
-2. Run [the migration](supabase/migrations/202612090001_private_workspaces.sql) in the project’s SQL editor. It creates the workspace table, revision-safe save function and private screenshot bucket, with row-level security for each account.
-3. In Vercel’s **ascreports** project, add these environment variables for Production, Preview and Development:
+2. In the Clerk Dashboard, activate the **Supabase integration** and copy the Clerk instance domain. The native integration adds the `authenticated` role needed by Supabase to session tokens.
+3. In Supabase’s Authentication settings, open **Sign In / Providers → Third-party auth**, add **Clerk**, and enter the instance domain from Clerk. Use the development instance domain with a development key, and the production domain with a production key.
+4. Run [202612100001_clerk_identities.sql](supabase/migrations/202612100001_clerk_identities.sql) in Supabase’s SQL editor as the project owner. This latest migration works for a fresh project or an upgrade from the earlier Supabase Auth schema. It creates the revision-safe workspace save function and private screenshot bucket, with account-isolation policies.
+
+The client sends `session.getToken()` through Supabase’s `accessToken` option. This is the native third-party integration; do not create a deprecated Supabase JWT template. Policies use the text claim `auth.jwt()->>'sub'`, matching Clerk’s `user_…` IDs. See the [Clerk integration guide](https://clerk.com/docs/guides/development/integrations/databases/supabase) and [Supabase’s Clerk guide](https://supabase.com/docs/guides/auth/third-party/clerk).
+
+Authentication emails and password recovery are managed in Clerk. Supabase’s email/password provider and SMTP settings are not used by Ascreports.
+
+## 3. Add public environment values and redeploy
+
+In the Vercel **ascreports** project, add the following values to the environments where you want accounts to work:
 
 | Variable | Value |
 | --- | --- |
-| `PUBLIC_SUPABASE_URL` | Your project URL, such as `https://your-project.supabase.co` |
-| `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The project’s `sb_publishable_…` key, or its legacy `anon` key |
+| `PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk’s `pk_test_…` or `pk_live_…` publishable key |
+| `PUBLIC_SUPABASE_URL` | Project URL, such as `https://your-project.supabase.co` |
+| `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase’s `sb_publishable_…` key, or its legacy `anon` key |
 
-4. In Supabase Auth, enable the Email provider and allow new users to sign up. Keep email confirmation enabled and set a minimum password length of 8 or more.
-5. Set the Auth Site URL to the production URL returned by Vercel. Add that exact origin with `/**` to the allowed redirect URLs. For local development, also allow `http://127.0.0.1:4173/**`. Add an actual Vercel preview URL only when you need authentication there.
-6. Configure custom SMTP in Supabase Auth for signup confirmation and password-reset delivery to public users. Supply the SMTP host, port, username/password and verified sender address **inside Supabase**, never in a browser environment variable. An SMTP password may be your email provider’s API key. No mail secret is required in Ascreports itself.
-7. Redeploy on Vercel so the two public configuration values enter the new browser build.
+Redeploy so these public values enter the new browser build. Clerk can be configured first: sign-in/account management will work, while the app clearly shows private chart saving as pending until Supabase is configured. The two Supabase values must be supplied together.
 
-Supabase’s default SMTP service only sends to project team addresses and has strict limits. It is useful for initial owner testing, but public signup needs custom SMTP. [Official SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
-
-For local development, add the same two public values to the ignored `.env.local` file. Preserve any values already created there by the Vercel CLI. A `.env.example` is provided. Never commit `.env.local` or use `sb_secret_…` / `service_role` values; the build rejects these key types.
+For local development, add the same values to the ignored `.env.local` file and run `npm run dev`. Preserve values the Vercel CLI already placed there. Use [.env.example](.env.example) as the public-value template. Never commit `.env.local` or use `sk_…`, `sb_secret_…` or `service_role` credentials as public values; the build rejects these key types.
 
 ## Verify the live configuration
 
-- Create two test accounts using real email addresses you control, confirm both, and sign in separately.
-- Save a chart in each account. Check that account A cannot see account B’s charts or screenshots, including after signing out and switching accounts on one browser.
-- Open the same account on another device and confirm saved profiles, notes, reference values and report settings sync.
-- Upload a source screenshot and confirm it is available only after signing into its owner account.
-- Test password reset, signup confirmation and logout. These email flows need the actual SMTP configuration and have not been certified while keys are absent.
+- Create two Clerk test accounts using email addresses you control. Complete their verification and test recovery/sign-out using Clerk’s UI.
+- Save a different chart and screenshot in each account. Confirm that one cannot see the other’s data, including after switching accounts on the same browser.
+- Open an account on another device and confirm that profiles, reference values, notes and report settings sync.
+- Edit the same workspace from two sessions. Confirm a stale session offers a backup/reload instead of silently overwriting newer changes.
+- Test account settings and sign-out. If the network prevents Clerk from confirming sign-out, the app must report that the session is still open.
 
-Automated PostgreSQL tests exercise the actual migration and its account-isolation policies, including cross-account read/write/upload/delete attempts and stale-revision conflicts. They complement these live checks.
+The automated suite already exercises actual PostgreSQL policies, fresh/upgrade migrations, anonymous/cross-account access, screenshot paths, stale revisions and session-switch token safety. Live Clerk delivery and cross-device cloud access cannot be certified until the real keys/provider settings are supplied.
 
-Existing charts in the earlier ChatGPT-hosted app are not copied automatically across website origins. Export a workspace backup there, sign into Ascreports and use **Saved profiles → Import backup**. Source screenshots need attaching again.
+Existing charts in the earlier ChatGPT-hosted app are not copied automatically across website origins. Export a workspace backup there, sign into Ascreports and use **Saved profiles → Import backup**. Attach source screenshots again. The migration preserves any older UUID-owned cloud rows without granting them to a new Clerk account; transfer those only through a verified ownership mapping or export/import.

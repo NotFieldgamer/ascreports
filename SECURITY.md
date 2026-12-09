@@ -1,12 +1,16 @@
 # Private data model
 
-- Authentication uses Supabase Auth. Each authenticated account owns one workspace with multiple birth profiles. All profiles, overrides, notes and report settings are scoped to `auth.uid()` by PostgreSQL row-level security.
-- Screenshot objects live in a private bucket under `account-id/file-id`. Storage policies restrict reads, uploads and deletes to that account prefix. No public object URLs are generated.
+- Clerk owns authentication, password recovery and account management. The app mounts Clerk’s official JavaScript components; it does not collect passwords in a custom form. Pending session tasks must finish before a private workspace opens.
+- Supabase verifies Clerk’s native session JWT through its configured third-party provider. Each account owns one workspace with multiple birth profiles. PostgreSQL policies compare the text Clerk user ID with `auth.jwt()->>'sub'`. Clerk IDs are not UUIDs and do not reference `auth.users`.
+- Every Supabase client is bound to a specific Clerk user and session. Its token callback checks both before and after the asynchronous token request, preventing a queued save from using a newly selected account’s identity. Expired or changed sessions fail closed.
+- Screenshots live in a private bucket under `user-id/file-id`. Storage policies restrict reads, uploads and deletes to that account prefix. No public object URLs are generated.
 - A database revision check prevents an older browser session from silently overwriting a newer workspace. On conflict, download a backup before explicitly reloading the cloud copy.
-- The browser uses only a publishable/anon Supabase key. The build rejects known secret/service-role key formats. Private keys, `.env.local`, `.vercel`, logs and QA files are ignored by Git.
-- Account caches use separate keys. Normal logout clears the active account’s device cache and local auth session. If sync or the network fails, a backup/sign-out-anyway flow lets the user clear the local session without pretending unsaved changes reached the cloud.
-- Local workspace mode is intentionally device-local and is not protected by an account login. It does not upload charts automatically. Users choose when to import local backups into a cloud account.
-- The service worker caches same-origin static application files only. It does not cache Supabase requests, private screenshots, authentication responses or report downloads.
-- JSON/HTML exports contain chart and practitioner data, never authentication tokens. Existing HTML escaping and CSV formula protection remain in place.
+- The browser receives only a Clerk publishable key and a Supabase publishable/anon key. The build validates these values and rejects known secret/service-role formats. It explicitly allowlists public configuration; Clerk secret keys, database passwords and Vercel credentials are never bundled.
+- Account caches use separate keys. Normal logout first flushes changes, then asks Clerk to end the session and clears that account’s device cache. If sync fails, the backup/sign-out-anyway flow can discard unsynced changes. If Clerk cannot confirm sign-out, the UI keeps the session open and reports the failure.
+- Local workspace mode is device-local and is not protected by an account login. It does not upload charts automatically. Users choose when to import a backup into a cloud account.
+- The service worker caches same-origin static application files only. It does not cache Clerk/Supabase requests, private screenshots, authentication responses or report downloads. Sign-in and cloud storage require a connection.
+- JSON/HTML exports contain chart and practitioner data, never authentication tokens. Existing HTML escaping and CSV formula protection remain in place. `.env.local`, `.vercel`, user exports and QA files are ignored by Git.
 
-Production auth still requires a configured Supabase project, applied migration, allowed redirect URLs and working email delivery. Until then the UI labels cloud accounts as awaiting setup and keeps account submission disabled.
+Live authentication remains pending until a Clerk publishable key is configured. Private cloud saving also needs Supabase, its Clerk integration and the latest migration. A signed-in account with no database setup sees an explicit pending state; it is never presented as cloud-saved. See [the setup guide](SUPABASE_SETUP.md).
+
+The Clerk migration preserves existing UUID-owned rows without assigning them to a new Clerk identity. Any legacy cloud-data transfer requires an explicit verified mapping or a user export/import; matching email addresses alone do not transfer ownership.

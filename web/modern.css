@@ -20,4 +20,5 @@ table,.planet-table td,.overview-main .planet-table td{font-size:.8125rem;color:
 .skip-link{top:0;transform:translateY(-150%)}.skip-link:focus{top:10px;transform:translateY(0)}
 [data-theme=dark] .local-start{background:#2b3c58;border-color:#3b4f71;box-shadow:4px 4px 10px #172238,-4px -4px 10px #35455e;color:#adc1e4}
 [data-theme=dark] .profile-banner:after{opacity:.035}
+.clerk-auth-host{width:100%;min-height:160px;margin-top:22px}.clerk-auth-host>div{max-width:100%}.auth-signed-in{padding-top:10px}.auth-signed-in>.account-large-avatar{margin:0 0 16px}.auth-signed-in>strong{display:block;font-size:1.1rem}.auth-signed-in>p{color:var(--muted);overflow-wrap:anywhere}.auth-signed-in .actions{flex-wrap:wrap}.auth-signed-in .notice{margin-top:20px}
 [data-theme=dark] .pill{background:#354561;color:#b9cbe9}[data-theme=dark] .pill.green{background:#2b4d43;color:#a9d4bf}[data-theme=dark] .pill.purple{background:#3b4970;color:#bdc9ed}
