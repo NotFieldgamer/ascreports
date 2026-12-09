@@ -1,6 +1,6 @@
 # Calculation reference
 
-Ascreports retains the earlier calculation engine and report conventions. App setup, account storage and deployment are described in README.md and SUPABASE_SETUP.md.
+Ascreports retains the earlier calculation engine. Reports now use a compact, data-focused format. App setup, account storage and deployment are described in README.md and SUPABASE_SETUP.md.
 
 ## Calculated features
 
@@ -48,7 +48,7 @@ This app does **not claim exact JHora parity**. JHora/practitioner values remain
 
 Sunrise-derived points and complete temporal strengths remain unavailable where sunrise/sunset is absent. Placidus is unavailable near polar latitudes; no whole-sign substitute is labelled KP. Supplied values can complete those cases.
 
-Readings are deterministic practitioner drafts. Book-specific Nadi, Lal Kitab and U.K. Jha event claims need sourced practitioner input. No quotations, event history or guaranteed future events are invented. Each system remains separate; a combined statement needs an explicit synthesis reason.
+Exports and system pages show calculation/reference data rather than automatic predictions. Dasha methods remain separate and clearly labeled. Generated client summaries, year-by-year predictions, near-term narrative readings and synthesis sections are excluded. Manual practitioner notes remain optional. The compact layout preserves all selected charts, rows and years; there is no silent page-count truncation.
 
 ## Dependencies and method references
 

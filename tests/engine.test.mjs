@@ -75,7 +75,8 @@ test('report includes every selected chart, custom note and both 12-month window
  assert.equal(sections.find(s=>s.id==='events-past').rows.length,12);assert.equal(sections.find(s=>s.id==='events-future').rows.length,12);
  assert.ok(sections.some(s=>s.id==='custom-source-note'));assert.equal(sections.find(s=>s.id==='planets').rows[1][3],'Ashlesha · 4');
  assert.equal(sections.find(s=>s.id==='matrix').rows[0].length,11);assert.ok(sections.find(s=>s.id==='matrix').rows[0][0].startsWith('TRANSIT'));
- assert.ok(!JSON.stringify(sections).includes('undefined'));assert.equal(sections.filter(s=>s.id.startsWith('system-')).length,7);
+ assert.ok(!JSON.stringify(sections).includes('undefined'));assert.equal(sections.find(s=>s.id==='system-settings').rows.length,7);
+ assert.ok(!sections.some(s=>['years','edge','synthesis','summary'].includes(s.id)||s.id.startsWith('influence-')));assert.ok(!sections.some(s=>s.columns?.includes('System-specific reading')));
 });
 test('HTML exports escape practitioner content and include all selected sections',()=>{
  const sections=R.reportSections(m,cfg,'2026-12-09'),html=PDF.reportHTML({...m,profile:{...profile,name:'<script>alert(1)</script>'}},sections,cfg,'2026-12-09');

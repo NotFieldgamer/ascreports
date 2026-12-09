@@ -35,7 +35,9 @@ Transit planets remain in Rasi; divisional rows remain natal, as required by the
 
 ## Reports and calculations
 
-The previous complete report content and calculation conventions are retained, including all 18 vargas, 32 natal plus 4 annual dasha systems, strengths, SAV/BAV, KP, lagnas/upagrahas, Jaimini, annual Sahams/Sarvatobhadra and separate practitioner system sections. Select annual years individually or in ranges. All selected widgets and custom notes are included in PDF, printable HTML and JSON.
+Reports focus on calculation data: all 18 vargas, 32 natal plus 4 annual dasha systems, strengths, SAV/BAV, KP, lagnas/upagrahas, Jaimini and annual Sahams/Sarvatobhadra. System pages and report sections contain reference tables rather than generated predictions. Automatic summaries, year-by-year readings, near-term interpretation prose and synthesis sections are excluded, including from older saved report settings.
+
+PDF and printable HTML use a compact header, several charts per page, separately labeled dasha calendars in two columns, and flowing tables with repeating headers. Long calendars continue with every row and precise UTC timestamp retained. Select annual years individually or in ranges; page count grows with the data selected. No page cap silently truncates a chart, year or table. Optional notes are included only when you enter text. A full one-year regression fixture with 37 chart diagrams and 1,587 source table rows decreased from 188 PDF pages to 59.
 
 See [CALCULATIONS.md](CALCULATIONS.md) for calculation variants, source priority, accuracy boundaries and references. JHora/practitioner imports remain authoritative. Direct PDF uses a Latin font; Unicode HTML supports Print / Save PDF for other scripts.
 
