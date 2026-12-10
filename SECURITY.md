@@ -11,6 +11,6 @@
 - The service worker caches same-origin static application files only. It does not cache Clerk/Supabase requests, private screenshots, authentication responses or report downloads. Sign-in and cloud storage require a connection.
 - JSON/HTML exports contain chart and practitioner data, never authentication tokens. Existing HTML escaping and CSV formula protection remain in place. `.env.local`, `.vercel`, user exports and QA files are ignored by Git.
 
-Live authentication remains pending until a Clerk publishable key is configured. Private cloud saving also needs Supabase, its Clerk integration and the latest migration. A signed-in account with no database setup sees an explicit pending state; it is never presented as cloud-saved. See [the setup guide](SUPABASE_SETUP.md).
+The deployed personal project has Clerk authentication, the native Supabase connection and the private workspace migration configured. A separate deployment with incomplete database setup shows an explicit pending state; it is never presented as cloud-saved. Sign-in completion returns through a fresh document load so Clerk's hash routes cannot leave the workspace waiting on an earlier authentication state. See [the setup guide](SUPABASE_SETUP.md).
 
 The Clerk migration preserves existing UUID-owned rows without assigning them to a new Clerk identity. Any legacy cloud-data transfer requires an explicit verified mapping or a user export/import; matching email addresses alone do not transfer ownership.

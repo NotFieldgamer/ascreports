@@ -17,7 +17,7 @@ Open http://127.0.0.1:4173. `npm run build` creates the self-contained `dist` ou
 
 Authentication uses Clerk’s sign-in, public signup, recovery and account-management components. Supabase stores private chart workspaces and screenshots using the native Clerk integration. Each account can create and edit multiple people/charts. Database policies isolate accounts; revision checks detect changes from another device.
 
-**Clerk activation is awaiting your publishable key; database setup can follow later.** The complete local workspace remains usable. Add the Clerk publishable key, Supabase project URL and Supabase publishable key, enable their native integration and apply the latest SQL migration using [SUPABASE_SETUP.md](SUPABASE_SETUP.md). No Clerk secret key or Supabase service-role key is needed. A Clerk development key supports personal testing on the Vercel subdomain; Clerk production requires a custom domain you own.
+**Clerk sign-in and the Supabase private workspace schema are configured for the deployed personal app.** The native Clerk integration is enabled in both services, and the latest SQL migration has been applied. [SUPABASE_SETUP.md](SUPABASE_SETUP.md) documents the configuration for future deployments. No Clerk secret key or Supabase service-role key is needed in the browser app. The current Clerk development instance supports personal testing on the Vercel subdomain; Clerk production requires a custom domain you own.
 
 Local data is not silently uploaded after login. To transfer from the earlier app, export a workspace backup and import it into your new account. Screenshots are attached separately.
 

@@ -2,6 +2,8 @@
 
 Ascreports uses **Clerk for authentication** and **Supabase for the database and private screenshots**. Both can be configured later; the full local chart/report workspace works now. No astrology API, AI API, Clerk secret key, database password or Supabase service-role key is needed in this app.
 
+The personal deployment uses Supabase project `nvgleehoxxadogcqjoee` and Clerk development domain `elegant-hornet-9319.clerk.accounts.dev`. The native integration is enabled in both dashboards, and `202612100001_clerk_identities.sql` has been applied to the live database. The steps below document how to reproduce or update that setup.
+
 ## 1. Configure Clerk
 
 Create an application in the [Clerk Dashboard](https://dashboard.clerk.com). Allow public signup and choose your sign-in methods, such as email and password. Clerk’s components handle signup verification, recovery and account security according to those settings. Keep development and production keys separate.
@@ -16,7 +18,7 @@ The app sets sign-in and signup URLs to `/?auth=signin` and `/?auth=signup` on i
 
 1. Create a Supabase project in your account. Keep its database password in your own password manager.
 2. In the Clerk Dashboard, activate the **Supabase integration** and copy the Clerk instance domain. The native integration adds the `authenticated` role needed by Supabase to session tokens.
-3. In Supabase’s Authentication settings, open **Sign In / Providers → Third-party auth**, add **Clerk**, and enter the instance domain from Clerk. Use the development instance domain with a development key, and the production domain with a production key.
+3. In Supabase’s Authentication settings, open **Sign In / Providers → Third-party auth**, add **Clerk**, and enter the full HTTPS instance URL from Clerk, such as `https://elegant-hornet-9319.clerk.accounts.dev`. Use the development instance domain with a development key, and the production domain with a production key.
 4. Run [202612100001_clerk_identities.sql](supabase/migrations/202612100001_clerk_identities.sql) in Supabase’s SQL editor as the project owner. This latest migration works for a fresh project or an upgrade from the earlier Supabase Auth schema. It creates the revision-safe workspace save function and private screenshot bucket, with account-isolation policies.
 
 The client sends `session.getToken()` through Supabase’s `accessToken` option. This is the native third-party integration; do not create a deprecated Supabase JWT template. Policies use the text claim `auth.jwt()->>'sub'`, matching Clerk’s `user_…` IDs. See the [Clerk integration guide](https://clerk.com/docs/guides/development/integrations/databases/supabase) and [Supabase’s Clerk guide](https://supabase.com/docs/guides/auth/third-party/clerk).
@@ -45,6 +47,6 @@ For local development, add the same values to the ignored `.env.local` file and 
 - Edit the same workspace from two sessions. Confirm a stale session offers a backup/reload instead of silently overwriting newer changes.
 - Test account settings and sign-out. If the network prevents Clerk from confirming sign-out, the app must report that the session is still open.
 
-The automated suite already exercises actual PostgreSQL policies, fresh/upgrade migrations, anonymous/cross-account access, screenshot paths, stale revisions and session-switch token safety. Live Clerk delivery and cross-device cloud access cannot be certified until the real keys/provider settings are supplied.
+The automated suite exercises actual PostgreSQL policies, fresh/upgrade migrations, anonymous/cross-account access, screenshot paths, stale revisions and session-switch token safety. The live checks above verify the configured deployment rather than relying only on local tests.
 
 Existing charts in the earlier ChatGPT-hosted app are not copied automatically across website origins. Export a workspace backup there, sign into Ascreports and use **Saved profiles → Import backup**. Attach source screenshots again. The migration preserves any older UUID-owned cloud rows without granting them to a new Clerk account; transfer those only through a verified ownership mapping or export/import.
