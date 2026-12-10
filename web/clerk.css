@@ -1,0 +1,88 @@
+@layer clerk;
+
+/* Keep these overrides outside Clerk's layer so SDK loading order cannot change them. */
+.ascreports-clerk {
+  color-scheme: only light;
+  color: #25344d;
+  font-family: Manrope, Arial, sans-serif;
+}
+#clerk-auth, #clerk-auth .ascreports-clerk { width: 100%; min-width: 0; }
+#clerk-auth .ascreports-clerk-cardbox {
+  width: 100%; max-width: 100%; overflow: hidden;
+  background: #fff; border: 1px solid #e0e6f1; border-radius: 22px;
+  box-shadow: 10px 10px 26px #d5ddeb80, -8px -8px 22px #ffffff;
+}
+.ascreports-clerk .ascreports-clerk-card {
+  background: #fff; color: #25344d; padding: 28px;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+.ascreports-clerk .ascreports-clerk-title {
+  color: #25344d; font: 750 1.15rem/1.4 Manrope, Arial, sans-serif;
+  letter-spacing: -.035em;
+}
+.ascreports-clerk .ascreports-clerk-subtitle {
+  color: #63738b; font-size: .875rem; line-height: 1.65;
+}
+.ascreports-clerk .ascreports-clerk-social {
+  min-height: 44px; color: #344562; background: #f8faff;
+  border: 1px solid #dfe6f2; border-radius: 12px;
+  box-shadow: 3px 3px 7px #dce3ef90, -3px -3px 7px #fff;
+  transition: background .16s, border-color .16s, box-shadow .16s;
+}
+.ascreports-clerk .ascreports-clerk-social:hover {
+  background: #fff; border-color: #b9c6e2; box-shadow: 0 3px 9px #45577f14;
+}
+.ascreports-clerk .ascreports-clerk-social-label { color: #344562; font-weight: 650; }
+.ascreports-clerk .ascreports-clerk-divider { background: #e0e6f1; }
+.ascreports-clerk .ascreports-clerk-divider-label { color: #7a879e; font-size: .75rem; }
+.ascreports-clerk .ascreports-clerk-label {
+  color: #44536e; font-size: .8125rem; font-weight: 650;
+}
+.ascreports-clerk :is(.ascreports-clerk-input, .cl-formFieldInput):where(:not([type=checkbox]):not([type=radio])) {
+  width: 100%; min-height: 48px; padding: 12px 14px;
+  color: #25344d; background: #f7f9fd; border: 1px solid #d9e2f0;
+  border-radius: 12px; font: 400 .9375rem/1.45 Manrope, Arial, sans-serif;
+  box-shadow: inset 2px 2px 5px #dfe5ef80, inset -2px -2px 5px #fff;
+  transition: border-color .16s, background .16s, box-shadow .16s;
+}
+.ascreports-clerk :is(.ascreports-clerk-input, .cl-formFieldInput)::placeholder { color: #7c89a0; }
+.ascreports-clerk :is(.ascreports-clerk-input, .cl-formFieldInput):focus {
+  background: #fff; border-color: #7b89dc; outline: 0;
+  box-shadow: 0 0 0 3px #6374d91c;
+}
+.ascreports-clerk .ascreports-clerk-otp {
+  width: 2.6rem; min-height: 48px; padding: 8px; text-align: center;
+  color: #25344d; background: #f7f9fd; border: 1px solid #d9e2f0; border-radius: 10px;
+}
+.ascreports-clerk .ascreports-clerk-primary {
+  min-height: 48px; padding: 12px 16px; color: #fff;
+  background: linear-gradient(135deg, #596bd5, #4758bd);
+  border: 1px solid transparent; border-radius: 12px;
+  font: 700 .875rem/1.4 Manrope, Arial, sans-serif; text-transform: none;
+  box-shadow: 0 5px 12px #4858ba30; transition: background .16s, box-shadow .16s;
+}
+.ascreports-clerk .ascreports-clerk-primary:hover {
+  color: #fff; background: #4557bc; box-shadow: 0 7px 16px #4858ba38;
+}
+.ascreports-clerk :is(.ascreports-clerk-primary, .ascreports-clerk-social, .ascreports-clerk-link):focus-visible {
+  outline: 3px solid #9fabe8; outline-offset: 3px;
+}
+.ascreports-clerk .ascreports-clerk-footer {
+  padding: 18px 24px; color: #63738b; background: #f7f9fd;
+  background-image: none; border-top: 1px solid #e5eaf3;
+}
+.ascreports-clerk .ascreports-clerk-footer-text { color: #63738b; font-size: .8125rem; }
+.ascreports-clerk :is(.ascreports-clerk-link, .ascreports-clerk-field-action) {
+  color: #4657bd; font-weight: 650; text-decoration: none;
+}
+.ascreports-clerk :is(.ascreports-clerk-link, .ascreports-clerk-field-action):hover { color: #3345a1; text-decoration: underline; }
+.ascreports-clerk :is(.ascreports-clerk-password-toggle, .ascreports-clerk-icon-button) { color: #6373a0; }
+.ascreports-clerk .ascreports-clerk-identity { color: #344562; }
+.ascreports-clerk .ascreports-clerk-alert { color: #a6384d; background: #fff4f6; border-color: #efc9d2; }
+.ascreports-clerk .ascreports-clerk-error { color: #b33b52; font-size: .75rem; }
+.ascreports-clerk .ascreports-clerk-success { color: #287c66; }
+.ascreports-clerk .ascreports-clerk-warning { color: #9c651e; }
+@media (max-width: 560px) {
+  .ascreports-clerk .ascreports-clerk-card { padding: 24px 20px; }
+  .ascreports-clerk .ascreports-clerk-footer { padding: 16px 20px; }
+}

@@ -1,6 +1,6 @@
 # Ascreports
 
-A personal astrology web app with private accounts, multiple saved people, 18 divisional charts, 36 dashas, strengths, annual charts and complete practitioner reports. Modern Manrope typography, a soft neumorphic menu, light/dark themes and an installable app shell.
+A personal astrology web app with private accounts, multiple saved people, 18 divisional charts, 36 dashas, strengths, annual charts and complete practitioner reports. Modern Manrope typography, a soft neumorphic menu, a consistent light theme, custom Clerk form styling and an installable app shell.
 
 ## Run
 

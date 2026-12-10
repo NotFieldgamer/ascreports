@@ -1,5 +1,6 @@
 import {APP_CONFIG,authConfigured} from './config.js';
 import {clerkFrontendDomain,normalizeClerkUser} from './auth-identity.js';
+import {CLERK_APPEARANCE} from './clerk-appearance.js';
 let initialization=null,clerk=null,mounted=null,mountEpoch=0;
 const scripts=new Map();
 function loadScript(id,src,key=''){
@@ -8,7 +9,7 @@ function loadScript(id,src,key=''){
 }
 export async function initializeAuth(){
  if(!authConfigured)return null;if(initialization)return initialization;
- initialization=(async()=>{const domain=clerkFrontendDomain(APP_CONFIG.clerkKey);await loadScript('ascreports-clerk-ui','https://'+domain+'/npm/@clerk/ui@1/dist/ui.browser.js');await loadScript('ascreports-clerk-sdk','https://'+domain+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',APP_CONFIG.clerkKey);clerk=window.Clerk;if(typeof clerk?.load!=='function')throw new Error('Clerk did not initialize. Please reload.');const dark=document.documentElement.dataset.theme==='dark';await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor},signInUrl:location.origin+'/?auth=signin',signUpUrl:location.origin+'/?auth=signup',appearance:{variables:{colorPrimary:'#5c6bd7',colorBackground:dark?'#253147':'#ffffff',colorText:dark?'#d7e2f7':'#293b60',colorTextSecondary:dark?'#abc0df':'#6b7891',colorInputBackground:dark?'#202b40':'#f7f9fd',colorInputText:dark?'#d7e2f7':'#293b60',fontFamily:'Manrope, Arial, sans-serif',borderRadius:'12px'},elements:{rootBox:{width:'100%'},cardBox:{width:'100%',maxWidth:'100%'},card:{boxShadow:'none',background:'transparent'}}}});return clerk;})();
+ initialization=(async()=>{const domain=clerkFrontendDomain(APP_CONFIG.clerkKey);await loadScript('ascreports-clerk-ui','https://'+domain+'/npm/@clerk/ui@1/dist/ui.browser.js');await loadScript('ascreports-clerk-sdk','https://'+domain+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',APP_CONFIG.clerkKey);clerk=window.Clerk;if(typeof clerk?.load!=='function')throw new Error('Clerk did not initialize. Please reload.');await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor},signInUrl:location.origin+'/?auth=signin',signUpUrl:location.origin+'/?auth=signup',appearance:CLERK_APPEARANCE});return clerk;})();
  try{return await initialization;}catch(error){initialization=null;throw error;}
 }
 export function activeClerk(){return clerk;}

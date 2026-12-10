@@ -7,7 +7,7 @@ import {localParts} from './points.js';
 import {DAY,validateProfile,validateOverrides} from './engine.js';
 import {downloadJSON,downloadPDF,downloadHTML,fileName} from './report.js';
 
-export function applyColorTheme(theme='system'){const choice=['light','dark'].includes(theme)?theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=choice;}
+export function applyColorTheme(){document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='only light';}
 export function accountSyncLabel(account){return ({local:'On this device',saving:'Saving…',saved:'Cloud saved',error:'Sync needs attention',conflict:'Cloud copy changed'})[account.syncStatus?.state]||'On this device';}
 
 export function createStudio(ctx){
@@ -15,8 +15,8 @@ export function createStudio(ctx){
  function watchAuth(){if(stopObserving)return;stopObserving=observeAuth(user=>{if(user){void openCloud(user);}else if(account.user){clearWorkspaceCache(account.user.id);clearAccount('Your Clerk session ended. Sign in to continue.');}});}
  const clearModels=()=>{ctx.resetModels();ctx.setGocharCache(null);};
  const syncStatus=status=>{account.syncStatus=status;const chip=document.querySelector('#sync-chip');if(chip){chip.textContent=accountSyncLabel(account);chip.dataset.status=status.state;}};
- function prepareWorkspace(payload){if(payload&&(!Array.isArray(payload.profiles)||payload.profiles.length>500))throw new Error('The saved workspace has an invalid format.');for(const p of payload?.profiles||[]){validateProfile(p);validateOverrides(p.overrides||{});}state.profiles=payload?.profiles||[];state.activeId=payload?.activeId||state.profiles[0]?.id||null;if(!state.profiles.some(p=>p.id===state.activeId))state.activeId=state.profiles[0]?.id||null;state.settings={chartStyle:'north',theme:'system',gochar:defaultGochar(),...(payload?.settings||{})};state.mobileNav=false;state.chartId=0;state.reportPreviewSection=null;clearModels();}
- function clearAccount(message=''){epoch++;sync?.dispose();sync=null;ctx.setSync(null);account.user=null;account.phase='auth';account.authMode='signin';account.databasePending=false;account.message=message;account.error='';account.busy=false;state.profiles=[];state.activeId=null;state.settings={chartStyle:'north',theme:'system',gochar:defaultGochar()};clearModels();setStorageOwner('local');syncStatus({state:'local'});ctx.closeModal();ctx.render();}
+ function prepareWorkspace(payload){if(payload&&(!Array.isArray(payload.profiles)||payload.profiles.length>500))throw new Error('The saved workspace has an invalid format.');for(const p of payload?.profiles||[]){validateProfile(p);validateOverrides(p.overrides||{});}state.profiles=payload?.profiles||[];state.activeId=payload?.activeId||state.profiles[0]?.id||null;if(!state.profiles.some(p=>p.id===state.activeId))state.activeId=state.profiles[0]?.id||null;state.settings={chartStyle:'north',gochar:defaultGochar(),...(payload?.settings||{}),theme:'light'};state.mobileNav=false;state.chartId=0;state.reportPreviewSection=null;clearModels();}
+ function clearAccount(message=''){epoch++;sync?.dispose();sync=null;ctx.setSync(null);account.user=null;account.phase='auth';account.authMode='signin';account.databasePending=false;account.message=message;account.error='';account.busy=false;state.profiles=[];state.activeId=null;state.settings={chartStyle:'north',theme:'light',gochar:defaultGochar()};clearModels();setStorageOwner('local');syncStatus({state:'local'});ctx.closeModal();ctx.render();}
  async function openCloud(user){
   const ticket=++epoch;sync?.dispose();sync=null;ctx.setSync(null);account.phase='boot';account.busy=true;account.user=user;account.error='';account.message='';account.databasePending=!databaseConfigured;account.storageSetupNeeded=false;state.profiles=[];state.activeId=null;clearModels();ctx.closeModal();setStorageOwner('local');syncStatus({state:'local'});
   if(!databaseConfigured){account.phase='auth';account.busy=false;ctx.render();return;}
@@ -24,7 +24,7 @@ export function createStudio(ctx){
   try{candidate=createWorkspaceSync(user,status=>{if(ticket===epoch)syncStatus(status);});const payload=await candidate.load();if(ticket!==epoch){candidate.dispose();return;}sync=candidate;ctx.setSync(sync);setStorageOwner(user.id,evidenceFor(user));prepareWorkspace(payload);writeWorkspace(ctx.workspacePayload());account.phase='workspace';account.busy=false;syncStatus({state:'saved'});if(!state.profiles.length)state.route='profiles';ctx.render();}
   catch(error){candidate?.dispose();if(ticket!==epoch)return;account.phase='auth';account.busy=false;account.storageSetupNeeded=error.code==='WORKSPACE_SETUP_REQUIRED';account.error=account.storageSetupNeeded?'':error.message;ctx.render();}
  }
- function openLocal(){epoch++;sync?.dispose();sync=null;ctx.setSync(null);account.user=null;account.databasePending=false;setStorageOwner('local');prepareWorkspace(readWorkspace()||{profiles:[structuredClone(ctx.demo)],activeId:ctx.demo.id,settings:{theme:'system'}});account.phase='workspace';account.busy=false;account.error='';account.message='';syncStatus({state:'local'});ctx.render();ctx.persist();}
+ function openLocal(){epoch++;sync?.dispose();sync=null;ctx.setSync(null);account.user=null;account.databasePending=false;setStorageOwner('local');prepareWorkspace(readWorkspace()||{profiles:[structuredClone(ctx.demo)],activeId:ctx.demo.id,settings:{theme:'light'}});account.phase='workspace';account.busy=false;account.error='';account.message='';syncStatus({state:'local'});ctx.render();ctx.persist();}
  function gocharOptions(){return state.settings.gochar||defaultGochar();}
  function updateGochar(patch,{cache=null}={}){const next={...gocharOptions(),...patch};calculateGochar(ctx.model(),next);if(!chosenPlanets(next).length)throw new Error('Choose at least one transit planet.');state.settings.gochar=next;ctx.setGocharCache(cache);ctx.invalidateReports();ctx.persist();ctx.render(true);}
  async function action(action,button,id){
@@ -38,7 +38,6 @@ export function createStudio(ctx){
   if(action==='sync-now'){button.disabled=true;try{await sync?.retry();ctx.render(true);ctx.toast('Your cloud workspace is up to date.');}finally{if(button.isConnected)button.disabled=false;}return true;}
   if(action==='reload-cloud'){ctx.openModal('Reload the cloud copy',`<div class="modal-body"><p>This replaces the open workspace with the latest saved cloud copy. Download a backup first if you have changes waiting to sync.</p></div>`,{footer:ctx.btn('Download backup','export-workspace','download')+ctx.btn('Cancel','close-modal')+ctx.btn('Reload cloud copy','reload-cloud-confirm','refresh','primary')});return true;}
   if(action==='reload-cloud-confirm'){ctx.closeModal();await openCloud(account.user);return true;}
-  if(action==='set-theme'){state.settings.theme=id;ctx.persist();ctx.render(true);return true;}
   if(action==='install-app'){if(account.installPrompt){await account.installPrompt.prompt();await account.installPrompt.userChoice;account.installPrompt=null;ctx.render(true);}return true;}
   if(action==='gochar-kind'){updateGochar({kind:id});return true;}
   if(action==='gochar-now'){const options=gocharOptions(),p=localParts(new Date(),options.tz);updateGochar({wall:p.date+'T'+p.time.slice(0,5),offset:''});return true;}
@@ -65,7 +64,6 @@ export function createStudio(ctx){
   window.addEventListener('beforeunload',event=>{if(sync?.pending){event.preventDefault();event.returnValue='';}});
   window.addEventListener('online',()=>sync?.retry().catch(()=>{}));
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();account.installPrompt=event;});
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(state.settings.theme==='system')applyColorTheme('system');});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
   account.phase='auth';account.busy=false;ctx.render();
   if(!authConfigured)return;

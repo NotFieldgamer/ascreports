@@ -22,7 +22,7 @@ const DEMO={id:'sample-aryan',name:'Aryan Sharma',date:'1992-08-15',time:'06:35'
 const loaded=null;
 const account={phase:'boot',user:null,authMode:new URLSearchParams(location.search).get('auth')==='signup'?'signup':'signin',busy:true,syncStatus:{state:'local'},message:'',error:''};
 let workspaceSync=null,gocharIngressCache=null;
-const state={profiles:loaded?.profiles??[structuredClone(DEMO)],activeId:loaded?.activeId??DEMO.id,settings:{chartStyle:'north',theme:'system',gochar:defaultGochar(),...(loaded?.settings||{})},route:'overview',anchor:dateISO(new Date(Date.now()+19800000)),chartId:0,chartReference:'Ascendant',dashaSystem:'vimshottari',dashaStart:null,antaraStart:null,system:'raman',topic:'career',transitTab:'positions',jaiminiTab:'karakas',strengthTab:'shadbala',profileSearch:'',chartSearch:'',mobileNav:false,reportExpanded:false,reportFull:false};
+const state={profiles:loaded?.profiles??[structuredClone(DEMO)],activeId:loaded?.activeId??DEMO.id,settings:{chartStyle:'north',gochar:defaultGochar(),...(loaded?.settings||{}),theme:'light'},route:'overview',anchor:dateISO(new Date(Date.now()+19800000)),chartId:0,chartReference:'Ascendant',dashaSystem:'vimshottari',dashaStart:null,antaraStart:null,system:'raman',topic:'career',transitTab:'positions',jaiminiTab:'karakas',strengthTab:'shadbala',profileSearch:'',chartSearch:'',mobileNav:false,reportExpanded:false,reportFull:false};
 let model=null,modelKey='',reportCache=null,ingressCache=null,lastModalFocus=null,modalObjectURL=null,toastTimer;
 function current(){return state.profiles.find(p=>p.id===state.activeId)||null;}
 function signature(p){return JSON.stringify([p.date,p.time,+p.lat,+p.lon,p.tz,p.utcOffset??'']);}
@@ -226,6 +226,6 @@ const studio=createStudio({state,account,demo:DEMO,render,toast,config,current,p
 });
 function gocharOptions(){return state.settings.gochar||defaultGochar();}
 function syncLabel(){return accountSyncLabel(account);}
-function applyTheme(){applyColorTheme(state.settings.theme);}
+function applyTheme(){applyColorTheme();}
 function accountAction(action,button,id){return studio.action(action,button,id);}
 studio.bootstrap();
