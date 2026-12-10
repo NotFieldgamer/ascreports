@@ -7,7 +7,7 @@ try{process.loadEnvFile('.env.local');}catch(error){if(error.code!=='ENOENT')thr
 const {clerkKey,supabaseUrl:url,supabaseKey:key}=publicConfig(process.env);
 const files=await readdir('web',{recursive:true});const hash=createHash('sha256');for(const f of files.sort()){const p=join('web',f);if((await stat(p)).isFile()&&!f.startsWith('vendor'))hash.update(await readFile(p));}hash.update(clerkKey+url+key);const version=hash.digest('hex').slice(0,12);
 await mkdir('dist',{recursive:true});
-for(const name of ['index.html','styles.css','modern.css','clerk.css','favicon.svg','manifest.webmanifest'])await copyFile('web/'+name,'dist/'+name);
+for(const name of ['index.html','styles.css','modern.css','layout.css','clerk.css','favicon.svg','manifest.webmanifest'])await copyFile('web/'+name,'dist/'+name);
 await mkdir('dist/icons',{recursive:true});for(const name of await readdir('web/icons'))await copyFile('web/icons/'+name,'dist/icons/'+name);
 await mkdir('dist/fonts',{recursive:true});await copyFile('node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2','dist/fonts/manrope.woff2');await copyFile('node_modules/@fontsource-variable/manrope/LICENSE','dist/fonts/LICENSE.txt');
 await import('./prepare-vendor.mjs');
