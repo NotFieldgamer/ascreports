@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WorkspaceSync,WorkspaceConflict,supabaseWorkspaceRepository} from '../web/workspace-sync.js';
+import {WorkspaceSync,WorkspaceConflict,WorkspaceSetupRequired,supabaseWorkspaceRepository} from '../web/workspace-sync.js';
+import {authView} from '../web/account-view.js';
 import {setStorageOwner,readWorkspace,writeWorkspace,clearWorkspaceCache,workspaceKey} from '../web/storage.js';
 
 test('workspace caches are isolated by account and explicit logout removes only that cache',()=>{
@@ -23,4 +24,10 @@ test('temporary failures keep the latest draft and retry from the last successfu
 test('repository requests are account-filtered and map server conflicts without retrying',async()=>{
  const seen=[];const client={from:table=>({select:columns=>({eq:(column,user)=>({maybeSingle:async()=>{seen.push([table,columns,column,user]);return {data:{revision:2,payload:{profiles:[]}}};}})})}),rpc:async(name,args)=>{seen.push([name,args]);return {error:{message:'workspace_conflict'}};}};
  const repo=supabaseWorkspaceRepository(client,'alice-id');assert.equal((await repo.load()).revision,2);assert.equal(seen[0][3],'alice-id');await assert.rejects(repo.save({profiles:[]},2),WorkspaceConflict);assert.equal(seen[1][1].expected_revision,2);
+});
+test('unfinished database setup has a clear signed-in state and never loses an unsaved draft',async()=>{
+ const client={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({error:{code:'PGRST205'}})})})}),rpc:async()=>({error:{code:'PGRST202'}})},repo=supabaseWorkspaceRepository(client,'user_fixture');
+ await assert.rejects(repo.load(),WorkspaceSetupRequired);
+ const sync=new WorkspaceSync(repo,{delay:10000});sync.enqueue({profiles:[{name:'Pending setup draft'}]});await assert.rejects(sync.flush(),WorkspaceSetupRequired);assert.equal(sync.queued.profiles[0].name,'Pending setup draft');sync.dispose();
+ const html=authView({user:{id:'user_fixture',email:'owner@example.com'},storageSetupNeeded:true,databasePending:false},true);assert.ok(html.includes('Private chart saving is awaiting database setup'));assert.ok(html.includes('Retry opening my charts'));assert.ok(!html.includes('id="clerk-auth"'));
 });
