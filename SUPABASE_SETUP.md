@@ -49,4 +49,14 @@ For local development, add the same values to the ignored `.env.local` file and 
 
 The automated suite exercises actual PostgreSQL policies, fresh/upgrade migrations, anonymous/cross-account access, screenshot paths, stale revisions and session-switch token safety. The live checks above verify the configured deployment rather than relying only on local tests.
 
+### Live verification completed on 10 December 2026
+
+- Created the approved **ASC QA Alice** and **ASC QA Bob** development accounts. Each saved two synthetic people's birth profiles and calculated charts; each account saw only its own people.
+- Signed Alice into the live site and a separate app origin with an independent Clerk session. Both people restored from Supabase. A name edit and South Indian chart preference saved in one session restored in the other, with the same birth details and chart placements.
+- Switched from Alice to Bob and back in the same browser. Their people stayed isolated, and signing out removed private chart content from the page. Both test sessions were signed out after verification; the clearly labeled QA accounts remain in the development instance.
+- Ran the assertions in [private-workspaces.sql](supabase/verification/private-workspaces.sql) against the live database. Cross-account reads, inserts, updates and deletes were blocked; stale revisions and anonymous access were rejected; the screenshot bucket was private. Transactional fixtures were rolled back.
+- Direct anonymous requests using only the public Supabase key returned **401 / 42501** for both workspace reads and saves. Clerk sessions opened and saved their own workspaces successfully.
+
+Edits save automatically. Another session restores the latest cloud copy when it signs in, reloads the app or uses **My account → Reload cloud copy**. Revision checks protect against an older session overwriting a newer save.
+
 Existing charts in the earlier ChatGPT-hosted app are not copied automatically across website origins. Export a workspace backup there, sign into Ascreports and use **Saved profiles → Import backup**. Attach source screenshots again. The migration preserves any older UUID-owned cloud rows without granting them to a new Clerk account; transfer those only through a verified ownership mapping or export/import.
