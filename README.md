@@ -26,7 +26,7 @@ Local data is not silently uploaded after login. To transfer from the earlier ap
 - Choose a date/time from years 1–9998, timezone and optional UTC offset for repeated/historical local times.
 - Read from natal Lagna, Moon, Sun, AL, UL, AK, AmK or Ghatika Lagna.
 - All planets, slow planets, nodes, classical planets, faster planets or a custom selection.
-- Spica, approximate Lahiri/KP ayanamsas and classical graha/Jaimini rasi aspects.
+- Swiss Ephemeris 2.02.01 / DE431, true Spica and Swiss Lahiri/KP ayanamsas and classical graha/Jaimini rasi aspects.
 - Natal overlay, Rasi sky chart, natal divisional matrix, nakshatras/padas/star/sub-lords, Tara count, SAV/BAV support, Jaimini contacts and comparison dates.
 - One- to 24-month ingress calendars, plus previous/next-day and now controls.
 - PDF, HTML and JSON gochar exports, plus an optional selected-gochar widget in the full report.
@@ -57,3 +57,5 @@ vercel --prod
 The GitHub workflow runs syntax checks, tests and a production build on pushes and pull requests. Tests cover real PostgreSQL RLS through PGlite, fresh/upgrade Clerk migrations, cross-account storage policies, session-bound tokens, revision-safe saving, timezone/DST handling, gochar boundaries and original calculations/reports. Live Clerk signup, verification, recovery and cross-device saving need the actual project configuration before they can be verified.
 
 Read [SECURITY.md](SECURITY.md) for the account/private-data model. Keep `.env.local`, `.vercel`, credentials and user exports out of Git.
+
+The application is AGPL-3.0-or-later. The GitHub repository remains private; the deployed site offers its corresponding application source as a ZIP, excluding credentials and personal chart data. Scientific ephemeris assets (~34 MB) are cached after the first load. See CALCULATIONS.md for verification limits.

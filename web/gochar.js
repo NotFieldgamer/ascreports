@@ -1,4 +1,4 @@
-import {chartStatuses,chartPlanetStatus,chartPlacementText,PLANET_STATUS_LEGEND,SIGNS,SIGN_SHORT,PLANETS,POINTS,ABBR,COLORS,DAY,norm,signOf,houseFrom,positions,ascendant,ayanamsa,tropicalLongitude,nakshatra,longitudeText,degreeText,grahaTargets,rasiAspects,angleDiff,kpChain} from './engine.js';
+import {chartStatuses,chartPlanetStatus,chartPlacementText,PLANET_STATUS_LEGEND,SIGNS,SIGN_SHORT,PLANETS,POINTS,ABBR,COLORS,DAY,norm,signOf,houseFrom,positions,ascendant,ayanamsa,siderealLongitude,tropicalLongitude,nakshatra,longitudeText,degreeText,grahaTargets,rasiAspects,angleDiff,kpChain} from './engine.js';
 import {localParts,utcDate} from './points.js';
 
 export const GOCHAR_KINDS=[['overlay','Natal overlay'],['sky','Rasi sky chart'],['nakshatra','Nakshatra gochar'],['ashtakavarga','Ashtakavarga'],['jaimini','Jaimini contacts'],['compare','Compare dates'],['ingresses','Ingress calendar']];
@@ -20,7 +20,7 @@ export function gocharReference(model,key){const c=model.vargas[1].signs;if(['As
 export function chosenPlanets(options){return options.group==='custom'?PLANETS.filter(p=>(options.selected||[]).includes(p)):GROUPS[options.group]||PLANETS;}
 function contacts(planet,from,to,options){return from===to||(options.aspects==='rasi'?rasiAspects(from):grahaTargets(planet,from)).includes(to);}
 export function calculateGochar(model,options){
- const instant=gocharInstant(options.wall,options.tz,options.offset),mode=['Spica','KP','Lahiri'].includes(options.ayanamsa)?options.ayanamsa:model.calculation.ayanamsa,planets=positions(instant,mode,true,model.calculation.nodes),ref=gocharReference(model,options.reference),selected=chosenPlanets(options),natal=model.vargas[1].signs;
+ const instant=gocharInstant(options.wall,options.tz,options.offset),mode=['Spica','KP','Lahiri'].includes(options.ayanamsa)?options.ayanamsa:model.calculation.ayanamsa,planets=positions(instant,mode,true,model.calculation.nodes,model.calculation.positionMode),ref=gocharReference(model,options.reference),selected=chosenPlanets(options),natal=model.vargas[1].signs;
  const refs={Lagna:natal.Ascendant,Moon:natal.Moon,Sun:natal.Sun,...Object.fromEntries(model.karakas8.map(k=>[k.karaka,natal[k.name]])),...model.arudhas};if(model.specials.Ghatika!=null)refs['Ghatika Lagna']=signOf(model.specials.Ghatika);
  const hits=Object.entries(refs).map(([name,sign])=>({name,sign,planets:selected.filter(p=>contacts(p,planets[p].sign,sign,options))}));
  const pressure=SIGNS.map((name,sign)=>({name,sign,house:houseFrom(sign,ref),planets:['Sun','Mars','Saturn','Rahu','Ketu'].filter(p=>selected.includes(p)&&contacts(p,planets[p].sign,sign,options))})).sort((a,b)=>b.planets.length-a.planets.length);
@@ -33,7 +33,7 @@ export function findGocharIngresses(model,options){
  const start=+gocharInstant(options.wall,options.tz,options.offset),months=+options.months;if(![1,3,6,12,24].includes(months))throw new Error('Choose an ingress range of 1, 3, 6, 12 or 24 months.');
  const endDate=new Date(start),startDay=endDate.getUTCDate();endDate.setUTCDate(1);endDate.setUTCMonth(endDate.getUTCMonth()+months);const lastDay=utcDate(endDate.getUTCFullYear(),endDate.getUTCMonth()+1,0).getUTCDate();endDate.setUTCDate(Math.min(startDay,lastDay));if(endDate.getUTCFullYear()>9999)throw new Error('The ingress range exceeds the supported calendar.');
  const end=+endDate,names=chosenPlanets(options),mode=['Spica','KP','Lahiri'].includes(options.ayanamsa)?options.ayanamsa:model.calculation.ayanamsa,ref=gocharReference(model,options.reference),out=[];
- const longitude=(p,ms)=>norm(tropicalLongitude(p,new Date(ms),model.calculation.nodes)-ayanamsa(new Date(ms),mode));
+ const longitude=(p,ms)=>siderealLongitude(p,new Date(ms),mode,model.calculation.nodes,model.calculation.positionMode);
  let time=start,previous=Object.fromEntries(names.map(p=>[p,signOf(longitude(p,time))]));
  while(time<end){const next=Math.min(end,time+DAY/4);for(const planet of names){const sign=signOf(longitude(planet,next));if(sign!==previous[planet]){let lo=time,hi=next;for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(signOf(longitude(planet,mid))===previous[planet])lo=mid;else hi=mid;}const speed=angleDiff(longitude(planet,hi+60000),longitude(planet,hi-60000));out.push({planet,start:new Date(Math.round(hi)).toISOString(),from:previous[planet],sign,house:houseFrom(sign,ref),motion:speed<0?'Retrograde entry':'Direct entry'});previous[planet]=sign;}}time=next;}
  return out.sort((a,b)=>a.start.localeCompare(b.start));

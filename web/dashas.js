@@ -1,4 +1,5 @@
-import {SIGNS,PLANETS,LORDS,DASHA_ORDER,DASHA_YEARS,YEAR,norm,signOf,nakshatra,houseFrom,dignity,rasiAspects} from './engine.js';
+import {SIGNS,PLANETS,LORDS,DASHA_ORDER,DASHA_YEARS,YEAR,norm,signOf,nakshatra,houseFrom,dignity,rasiAspects,tropicalLongitude,angleDiff} from './engine.js';
+import {solarClock,clockPeriods} from './dasha-clock.js';
 
 const ODD_FOOT=[0,1,2,6,7,8];
 const YOGINI_ORDER=['Moon','Sun','Jupiter','Mars','Mercury','Saturn','Venus','Rahu'];
@@ -157,7 +158,8 @@ export function calculateDashas(model){
   const naturalOrder=['Moon','Mars','Mercury','Venus','Jupiter','Sun','Saturn'];out.naisargika=makePeriods(model,'naisargika',naturalOrder,weightsObject(naturalOrder,[1,2,9,20,18,20,50]),0,0,2);
   const karakaOrder=model.karakas8.map(k=>k.name),kw=Object.fromEntries(karakaOrder.map(n=>[n,norm(c[n]-lagna,12)]));out.karaka=makePeriods(model,'karaka',karakaOrder,kw,0,0,3);
   out.sudarshana=rasiPeriods(model,'sudarshana',natural(lagna),1,{cycles:12});
-  for(const [id,list]of Object.entries(model.overrides.dashas||{}))if(list.length)out[id]=list.map(row=>({...row,system:id,source:'JHora / practitioner',order:DASHA_CATALOG.find(s=>s.id===id)?.category==='rasi'?SIGNS:out[id]?.[0]?.order||DASHA_ORDER,weights:out[id]?.[0]?.weights||DASHA_YEARS}));
+  if(model.calculation.dashaYear==='true-tropical'){const clock=solarClock(model);for(const id of Object.keys(out))out[id]=clockPeriods(out[id],clock);}
+  for(const [id,list]of Object.entries(model.overrides.dashas||{}))if(list.length)out[id]=list.map(row=>({...row,clock:null,system:id,source:'JHora / practitioner',order:DASHA_CATALOG.find(s=>s.id===id)?.category==='rasi'?SIGNS:out[id]?.[0]?.order||DASHA_ORDER,weights:out[id]?.[0]?.weights||DASHA_YEARS}));
   return out;
 }
 export function systemEligibility(model,id){const aliases={shodashottari:'Shodashottari',dwadashottari:'Dwadashottari',panchottari:'Panchottari',shatabdika:'Shatabdika',chaturashiti:'Chaturashiti',dwisaptati:'Dwisaptati',shashtihayani:'Shashtihayani',shattrimsat:'Shat-trimsat',ashtottari:'Ashtottari'},rule=model.conditionals.find(c=>c.name===aliases[id]);return rule?{conditional:true,applicable:rule.applicable,reason:rule.test}:{conditional:false,applicable:true,reason:'General-purpose / explicitly selected comparison system.'};}
@@ -169,5 +171,12 @@ export function annualDashas(natal,annual,start,end,year){
   out.patyayini=scale('patyayini',names,weights);
   const muntha=norm(natal.vargas[1].signs.Ascendant+age,12),nrOrder=narayanaOrder(annual,muntha).map(s=>SIGNS[s]),nw=Object.fromEntries(nrOrder.map(n=>[n,signYears(annual,SIGNS.indexOf(n))]));out.varsha_narayana=scale('varsha_narayana',nrOrder,nw);out.varsha_narayana.forEach(p=>{p.subOrder=nrOrder;p.subWeights=Object.fromEntries(nrOrder.map(n=>[n,1]));});
   out.varsha_yogini=scale('varsha_yogini',YOGINI_ORDER,weightsObject(YOGINI_ORDER,[1,2,3,4,5,6,7,8]),norm(nak.index+age+3,8));
+  if(annual.calculation.dashaYear==='true-tropical'){
+    const clock=solarClock(annual),years=1+angleDiff(tropicalLongitude('Sun',end,clock.nodes,clock.positionMode),clock.sun)/360;
+    for(const id of Object.keys(out)){
+      const nominal=out[id].map(p=>({...p,start:clock.anchor+(p.start-start)/span*years*YEAR,end:clock.anchor+(p.end-start)/span*years*YEAR}));
+      out[id]=clockPeriods(nominal,clock);out[id][0].start=start;out[id].at(-1).end=end;
+    }
+  }
   return out;
 }

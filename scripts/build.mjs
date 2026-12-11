@@ -5,12 +5,16 @@ import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 try{process.loadEnvFile('.env.local');}catch(error){if(error.code!=='ENOENT')throw error;}
 const {clerkKey,supabaseUrl:url,supabaseKey:key}=publicConfig(process.env);
-const files=await readdir('web',{recursive:true});const hash=createHash('sha256');for(const f of files.sort()){const p=join('web',f);if((await stat(p)).isFile()&&!f.startsWith('vendor'))hash.update(await readFile(p));}hash.update(clerkKey+url+key);const version=hash.digest('hex').slice(0,12);
+const files=await readdir('web',{recursive:true});const hash=createHash('sha256');for(const f of files.sort()){const p=join('web',f);if((await stat(p)).isFile()&&!f.startsWith('vendor'))hash.update(await readFile(p));}hash.update(await readFile('vendor/ephemeris/manifest.json'));hash.update(await readFile('vendor/swiss/wasm/swiss.wasm'));hash.update(clerkKey+url+key);const version=hash.digest('hex').slice(0,12);
 await mkdir('dist',{recursive:true});
 for(const name of ['index.html','styles.css','modern.css','layout.css','clerk.css','favicon.svg','manifest.webmanifest'])await copyFile('web/'+name,'dist/'+name);
 await mkdir('dist/icons',{recursive:true});for(const name of await readdir('web/icons'))await copyFile('web/icons/'+name,'dist/icons/'+name);
 await mkdir('dist/fonts',{recursive:true});await copyFile('node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2','dist/fonts/manrope.woff2');await copyFile('node_modules/@fontsource-variable/manrope/LICENSE','dist/fonts/LICENSE.txt');
 await import('./prepare-vendor.mjs');
-await build({entryPoints:['web/app.js'],outfile:'dist/app.js',bundle:true,format:'esm',minify:true,platform:'browser',target:['es2022'],define:{__ASCREPORTS_CONFIG__:JSON.stringify({clerkKey,supabaseUrl:url,supabaseKey:key,version})},legalComments:'linked'});
+await mkdir('dist/ephemeris',{recursive:true});for(const f of await readdir('vendor/ephemeris'))await copyFile('vendor/ephemeris/'+f,'dist/ephemeris/'+f);
+await copyFile('vendor/swiss/wasm/swiss.wasm','dist/swiss.wasm');
+await build({entryPoints:['web/app.js'],outfile:'dist/app.js',bundle:true,format:'esm',minify:true,platform:'browser',external:['node:*','module'],target:['es2022'],define:{__ASCREPORTS_CONFIG__:JSON.stringify({clerkKey,supabaseUrl:url,supabaseKey:key,version})},legalComments:'linked'});
 const sw=(await readFile('web/sw.js','utf8')).replaceAll('__APP_VERSION__',version);await writeFile('dist/sw.js',sw);
 console.log('Ascreports built · '+(clerkKey?'Clerk configured'+(url?'; private database configured':'; database pending'):'local workspace; Clerk configuration pending')+' · '+version);
+
+await import('./source-download.mjs');

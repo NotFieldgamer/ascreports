@@ -1,0 +1,8 @@
+Swiss Ephemeris data, DE431 generation used by JHora 8.
+Copyright Astrodienst AG. Derived from JPL Development Ephemeris DE431.
+These scientific data files and the original fixed-star catalogue accompany
+the Swiss Ephemeris engine under the project's selected free-software licence.
+Source, notices and build instructions: vendor/swiss. Project licence: LICENSE.
+
+The manifest records the exact SHA-256 and byte size of each data file.
+No person's chart, birth details or reference results are in these files.

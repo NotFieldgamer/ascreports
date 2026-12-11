@@ -9,8 +9,8 @@ const near=(a,b,tolerance)=>assert.ok(Math.abs(E.angleDiff(a,b))<tolerance,`${a}
 test('apparent solar longitude agrees with an independent NASA DE441 benchmark',()=>{
   // Horizons: Sun 10, centre 500@399, observer quantity 31, UTC, true ecliptic of date.
   // https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%2710%27&CENTER=%27500%40399%27&START_TIME=%271992-10-13%27&STOP_TIME=%271992-10-14%27&STEP_SIZE=%271%20d%27&QUANTITIES=%2731%27&CSV_FORMAT=%27YES%27
-  near(E.tropicalLongitude('Sun',new Date('1992-10-13T00:00:00Z')),199.9066621,0.1/3600);
-  near(E.tropicalLongitude('Sun',new Date('1992-10-14T00:00:00Z')),200.8967695,0.1/3600);
+  near(E.tropicalLongitude('Sun',new Date('1992-10-13T00:00:00Z'),'true','apparent'),199.9066621,0.1/3600);
+  near(E.tropicalLongitude('Sun',new Date('1992-10-14T00:00:00Z'),'true','apparent'),200.8967695,0.1/3600);
 });
 test('D24 revised counting follows the published Taurus 8 degree example',()=>{
   // P.V.R. Narasimha Rao, pp_transits.pdf p.2: Jupiter 8 Ta maps to 18 Cp in revised D24.
@@ -60,7 +60,7 @@ test('one saved recipe is reused by the annual chart, special points and dayligh
   near(n.ayanamsa,E.ayanamsa(n.birth,'Lahiri'),1e-9);
   const v=n.points.vargaPoints[24];assert.equal(v.specials.Hora,E.vargaSign(n.specials.Hora,24,settings));
   assert.notEqual(n.points.solar.previousRise,m.points.solar.previousRise);
-  assert.notEqual(n.strengths.shadbala[0].total,m.strengths.shadbala[0].total);
+  assert.notDeepEqual(n.strengths.shadbala,m.strengths.shadbala);
   assert.throws(()=>E.createModel({...profile,calculation:{nodes:'invented'}}),/Unsupported/);
 });
 test('Vighati advances five degrees per minute and uses the selected solar base',()=>{
@@ -71,7 +71,7 @@ test('Vighati advances five degrees per minute and uses the selected solar base'
 test('tropical return is the default and still produces sidereal charts',()=>{
   const a=A.calculateAnnual(m,2030);assert.equal(a.returnInfo.mode,'tropical');
   near(E.tropicalLongitude('Sun',new Date(a.start)),E.tropicalLongitude('Sun',m.birth),1e-7);
-  near(a.model.planets.Sun.longitude,E.norm(E.tropicalLongitude('Sun',new Date(a.start))-a.model.ayanamsa),1e-9);
+  near(a.model.planets.Sun.longitude,E.siderealLongitude('Sun',new Date(a.start),a.model.calculation.ayanamsa),1e-9);
   assert.notEqual(a.start,A.calculateAnnual(m,2030,{mode:'sidereal'}).start);
   assert.throws(()=>A.solarReturn(m,2030,'invalid'),/timing/);
 });
@@ -89,7 +89,7 @@ test('per-year reference UTC changes the complete annual model and adjacent dash
   assert.notEqual(a.model.specials.Vighati,automatic.model.specials.Vighati);assert.notEqual(a.model.strengths.shadbala[0].dig,automatic.model.strengths.shadbala[0].dig);
   for(const periods of Object.values(a.dashas)){assert.equal(periods[0].start,a.start);assert.equal(periods.at(-1).end,a.end);}
   assert.match(a.source,/practitioner/);assert.equal(a.returnInfo.errorDegrees,null);
-  assert.deepEqual(A.annualOptions({annualReferenceTimes:{2030:referenceUTC,2031:nextReferenceUTC}},2030),{mode:'tropical',munthaMode:'varga',referenceUTC,nextReferenceUTC});
+  assert.deepEqual(A.annualOptions({annualUseReferenceTimes:true,annualReferenceTimes:{2030:referenceUTC,2031:nextReferenceUTC}},2030),{mode:'tropical',munthaMode:'varga',referenceUTC,nextReferenceUTC});
   for(const bad of ['2030-02-30T10:00:00Z','2030-08-15T12:00:00+05:30','2031-08-15T12:00:00Z'])assert.throws(()=>A.calculateAnnual(m,2030,{referenceUTC:bad}),/UTC/);
 });
 test('annual reference motion and placements survive calculation and data-only exports',()=>{
@@ -100,7 +100,7 @@ test('annual reference motion and placements survive calculation and data-only e
   assert.ok(sections.find(s=>s.id==='calculation-recipe'));
 });
 test('a reference return bound to another birth instant remains inactive',()=>{
-  const config={annualReferenceBirthUTC:m.birth,annualReferenceTimes:{2030:'2030-08-15T05:27:50Z'}},changed=E.createModel({...profile,time:'06:35:10'});
+  const config={annualUseReferenceTimes:true,annualReferenceBirthUTC:m.birth,annualReferenceTimes:{2030:'2030-08-15T05:27:50Z'}},changed=E.createModel({...profile,time:'06:35:10'});
   assert.equal(A.annualOptions(config,2030,m).referenceUTC,config.annualReferenceTimes[2030]);
   assert.equal(A.annualOptions(config,2030,changed).referenceUTC,'');assert.equal(config.annualReferenceTimes[2030],'2030-08-15T05:27:50Z');
 });

@@ -2,9 +2,11 @@ import {Planet} from 'astronomia/planetposition';
 import earthData from 'astronomia/data/vsop87Bearth';
 import {apparentVSOP87} from 'astronomia/solar';
 import {deltaT} from 'astronomia/deltat';
+import {ephemeris} from './ephemeris.js';
 
 const earth=new Planet(earthData),configured=new WeakSet(),DAY=86400000;
 export function deltaTSeconds(date){
+  if(ephemeris())return ephemeris().deltaTSeconds(date);
   const d=new Date(date),year=d.getUTCFullYear(),start=new Date(0),end=new Date(0);
   start.setUTCFullYear(year,0,1);start.setUTCHours(0,0,0,0);end.setUTCFullYear(year+1,0,1);end.setUTCHours(0,0,0,0);
   return deltaT(year+(+d-start)/(end-start));

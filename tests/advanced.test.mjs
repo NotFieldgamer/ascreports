@@ -43,18 +43,18 @@ test('the 36-system catalogue has 32 natal systems with their own MD/AD/PD weigh
   assert.equal(D.DASHA_CATALOG.length,36);assert.equal(new Set(D.DASHA_CATALOG.map(s=>s.id)).size,36);assert.equal(Object.keys(m.dashas).length,32);
   for(const meta of D.DASHA_CATALOG.filter(s=>s.category!=='annual')){const periods=m.dashas[meta.id];assert.ok(periods.length,meta.id);periods.forEach((p,i)=>{assert.ok(Number.isFinite(p.start)&&p.end>p.start,meta.id);if(i)assert.equal(p.start,periods[i-1].end,meta.id);});const children=partition(periods[0]);partition(children[0]);}
   assert.equal(partition(m.dashas.yogini[0]).length,8);assert.equal(partition(m.dashas.chara[0]).length,12);
-  for(const child of partition(m.dashas.chara[0]))near((child.end-child.start)/(m.dashas.chara[0].end-m.dashas.chara[0].start),1/12,1e-8);
+  for(const child of partition(m.dashas.chara[0]))near((child.clock.endYear-child.clock.startYear)/(m.dashas.chara[0].clock.endYear-m.dashas.chara[0].clock.startYear),1/12,1e-8);
 });
 test('Vimshottari and Yogini birth seeds retain independently known balances',()=>{
-  const n=E.createModel(profile,{longitudes:{Moon:0}});assert.equal(n.dashas.vimshottari[0].lord,'Ketu');assert.equal(n.dashas.vimshottari[0].start,+new Date(n.birth));near((n.dashas.vimshottari[0].end-n.dashas.vimshottari[0].start)/E.YEAR,7,1e-8);assert.equal(n.dashas.yogini[0].lord,'Mars');
-  const half=E.createModel(profile,{longitudes:{Moon:20/3}});near((+new Date(half.birth)-half.dashas.vimshottari[0].start)/E.YEAR,3.5,1e-8);
+  const n=E.createModel(profile,{longitudes:{Moon:0}});assert.equal(n.dashas.vimshottari[0].lord,'Ketu');assert.equal(n.dashas.vimshottari[0].start,+new Date(n.birth));near(n.dashas.vimshottari[0].clock.endYear-n.dashas.vimshottari[0].clock.startYear,7,1e-8);assert.equal(n.dashas.yogini[0].lord,'Mars');
+  const half=E.createModel(profile,{longitudes:{Moon:20/3}});near(-half.dashas.vimshottari[0].clock.startYear,3.5,1e-8);
 });
 test('conditional dashas expose their condition without hiding comparison periods',()=>{
   assert.equal(m.conditionals.length,9);const e=D.systemEligibility(m,'shodashottari');assert.equal(e.conditional,true);assert.equal(typeof e.applicable,'boolean');assert.ok(m.dashas.shodashottari.length);
   const blank=E.createModel(profile,E.validateOverrides(E.sampleImport()));assert.ok(blank.dashas.narayana.length);assert.ok(blank.dashas.yogini.length);
 });
 test('solar returns converge for requested ancient, modern and distant years',()=>{
-  for(const year of [1,1600,2026,2030,2500,9998]){const r=A.solarReturn(m,year,'sidereal');assert.ok(r.errorDegrees<1e-5);const actual=E.norm(E.tropicalLongitude('Sun',new Date(r.instant))-E.ayanamsa(new Date(r.instant)));near(E.angleDiff(actual,m.planets.Sun.longitude),0,1e-5);}
+  for(const year of [1,1600,2026,2030,2500,9998]){const r=A.solarReturn(m,year,'sidereal');assert.ok(r.errorDegrees<1e-5);const actual=E.siderealLongitude('Sun',new Date(r.instant));near(E.angleDiff(actual,m.planets.Sun.longitude),0,1e-5);}
   near((a.end-a.start)/E.DAY,365.26,.1);assert.equal(new Date(a.start).getUTCFullYear(),2030);
 });
 test('annual relocation changes houses and strengths while preserving return instant',()=>{

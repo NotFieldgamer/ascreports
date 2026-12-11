@@ -1,4 +1,4 @@
-import {PLANETS,LORDS,SIGNS,VARGAS,DAY,norm,signOf,houseFrom,angleDiff,dignity,vargaSign,ayanamsa,tropicalLongitude} from './engine.js';
+import {siderealLongitude,PLANETS,LORDS,SIGNS,VARGAS,DAY,norm,signOf,houseFrom,angleDiff,dignity,vargaSign,ayanamsa,tropicalLongitude} from './engine.js';
 import {midheaven,declination,localParts,utcDate} from './points.js';
 
 const SEVEN=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
@@ -46,8 +46,8 @@ export function aspectVirupas(from,to,planet){
 }
 function motionStrength(p,model,ayana,paksha){
   if(p==='Sun')return {value:ayana,motion:'Ayana equivalent'};
-  if(p==='Moon')return {value:paksha,motion:'Paksha equivalent'};
-  const obj=model.planets[p],speed=obj.speed,ratio=speed/AVERAGE_SPEED[p],past=signOf(norm(tropicalLongitude(p,new Date(+new Date(model.birth)-DAY),model.calculation.nodes)-ayanamsa(new Date(+new Date(model.birth)-DAY),model.calculation.ayanamsa)));
+  if(p==='Moon')return {value:paksha/2,motion:'Undoubled Paksha equivalent'};
+  const obj=model.planets[p],speed=obj.speed,ratio=speed/AVERAGE_SPEED[p],past=signOf(siderealLongitude(p,new Date(+new Date(model.birth)-DAY),model.calculation.ayanamsa,model.calculation.nodes,model.calculation.positionMode));
   if(speed<0)return {value:obj.sign!==past?30:60,motion:obj.sign!==past?'Anuvakra':'Vakra'};
   if(ratio<.1)return {value:15,motion:'Vikala'};
   if(ratio<.5)return {value:15,motion:'Mandatara'};
@@ -67,7 +67,7 @@ export function calculateStrengths(model){
   const local=localParts(model.birth,model.profile.tz),dayNames=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
   const yearLord=dayNames[utcDate(local.year).getUTCDay()],monthLord=dayNames[utcDate(local.year,local.month-1,1).getUTCDay()];
   const luminaryData={};
-  for(const n of SEVEN){const dec=declination(n,model.birth);const effective=n==='Mercury'?Math.abs(dec):['Moon','Saturn'].includes(n)?-dec:dec;luminaryData[n]={declination:dec,ayana:clip((24+effective)*1.25,0,60)*(n==='Sun'?2:1),paksha:n==='Moon'?2*phaseStrength:benefic(n)?phaseStrength:60-phaseStrength};}
+  for(const n of SEVEN){const dec=declination(n,model.birth,model.calculation.positionMode);const effective=n==='Mercury'?Math.abs(dec):['Moon','Saturn'].includes(n)?-dec:dec;luminaryData[n]={declination:dec,ayana:clip((24+effective)*1.25,0,60)*(n==='Sun'?2:1),paksha:n==='Moon'?2*phaseStrength:benefic(n)?phaseStrength:60-phaseStrength};}
   const working=SEVEN.map(name=>{
     const pl=p[name],s=c[name],uccha=Math.abs(angleDiff(pl.longitude,norm(EXALT[name]+180)))/3;
     const sapta=[1,2,3,7,9,12,30].reduce((sum,n)=>sum+dignityScore(name,model.vargas[n].signs[name],model.vargas[n].signs,'sapta',n),0);
@@ -75,7 +75,7 @@ export function calculateStrengths(model){
     const h=houseFrom(s,c.Ascendant),kendra=[1,4,7,10].includes(h)?60:[2,5,8,11].includes(h)?30:15;
     const drekkana=Math.floor(pl.degree/10),desired=['Sun','Mars','Jupiter'].includes(name)?0:['Moon','Venus'].includes(name)?1:2,drek=drekkana===desired?15:0;
     const sthana=uccha+sapta+oja+kendra+drek;
-    const weak=['Sun','Mars'].includes(name)?norm(mc+180):['Moon','Venus'].includes(name)?mc:['Mercury','Jupiter'].includes(name)?norm(asc+180):asc;
+    const weak=['Sun','Mars'].includes(name)?norm(asc+90):['Moon','Venus'].includes(name)?norm(asc+270):['Mercury','Jupiter'].includes(name)?norm(asc+180):asc;
     const dig=Math.abs(angleDiff(pl.longitude,weak))/3;
     const {ayana,paksha}=luminaryData[name],motion=motionStrength(name,model,ayana,paksha);
     let nathonnatha=null,tribhaga=null,abda=null,masa=null,vara=null,hora=null;
@@ -101,7 +101,7 @@ export function calculateStrengths(model){
     return {name,kshetra:round(kshetra),uccha:round(uccha),hadda:round(hadda),drekkana:round(drekkana),navamsa:round(navamsa),score:round((kshetra+uccha+hadda+drekkana+navamsa)/4),haddaLord:lord,source:'Calculated · Tajaka Panchavargiya'};
   });
   const harsha=SEVEN.map((name,i)=>{const h=houseFrom(c[name],c.Ascendant),first=h===[9,3,6,1,11,12,12][i]?5:0,second=['Exalted','Own sign'].includes(dignity(name,c[name]))?5:0,feminine=['Moon','Mercury','Venus','Saturn'].includes(name),third=(feminine?[1,2,3,7,8,9]:[4,5,6,10,11,12]).includes(h)?5:0,fourth=solar.available&&(solar.isDay?!feminine:feminine)?5:0;return {name,house:first,dignity:second,genderHouse:third,dayNight:solar.available?fourth:null,score:solar.available?first+second+third+fourth:null,source:'Calculated · four five-point factors'};});
-  return {shadbala,ishtaKashta,vimsopaka,bhava,pancha,harsha,method:'Shadbala: six-component sum in virupas, 60 virupas = 1 rupa. Saravali motion-state Cheshta; compound friendship per varga; civil year/month lord convention; apparent sunrise/day-night; equal bhava centres. Vimsopaka weights sum to 20. Astronomical ayanamsa remains approximate.',solarAvailable:solar.available};
+  return {shadbala,ishtaKashta,vimsopaka,bhava,pancha,harsha,method:'Shadbala: six-component sum in virupas, 60 virupas = 1 rupa. Saravali motion-state Cheshta; compound friendship per varga; civil year/month lord convention; selected sunrise/day-night; equal bhava centres. Vimsopaka weights sum to 20. JHora method parity is not yet verified for every component.',solarAvailable:solar.available};
 }
 export function mergeStrengths(calculated,imported={}){
   const out={};

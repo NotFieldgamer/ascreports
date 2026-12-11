@@ -5,6 +5,8 @@ import {calculateDashas} from './dashas.js';
 import {placidusCusps} from './houses.js';
 import {calculationSettings} from './calculations.js';
 import {configureAstronomy,apparentSolarLongitude} from './solar-ephemeris.js';
+import {ephemeris} from './ephemeris.js';
+import {clockSubperiods} from './dasha-clock.js';
 export const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 export const SIGN_SHORT = ['Ar','Ta','Ge','Cn','Le','Vi','Li','Sc','Sg','Cp','Aq','Pi'];
 export const SIGN_GLYPHS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
@@ -46,8 +48,8 @@ export const angleDiff = (a,b) => norm(a-b+180)-180;
 const rad = Math.PI/180;
 export function dateISO(value=new Date()) {return new Date(value).toISOString().slice(0,10);}
 export function formatDate(value,short=false) {return new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:short?'short':'long',year:'numeric',timeZone:'UTC'}).format(new Date(value));}
-export function degreeText(value) {const sec=Math.floor(norm(value,30)*3600+1e-7); return `${Math.floor(sec/3600)}° ${String(Math.floor(sec/60)%60).padStart(2,'0')}′ ${String(sec%60).padStart(2,'0')}″`;}
-export function longitudeText(value) {return `${SIGNS[signOf(value)]} ${degreeText(value)}`;}
+export function degreeText(value) {const ticks=Math.round(norm(value,30)*360000)%10800000;return `${Math.floor(ticks/360000)}° ${String(Math.floor(ticks/6000)%60).padStart(2,'0')}′ ${((ticks%6000)/100).toFixed(2).padStart(5,'0')}″`;}
+export function longitudeText(value) {const rounded=norm(Math.round(norm(value)*360000)/360000);return `${SIGNS[signOf(rounded)]} ${degreeText(rounded)}`;}
 export function nakshatra(lon) {const x=norm(lon)/(40/3), index=Math.floor(x); return {index,name:NAKSHATRAS[index],pada:Math.floor((x-index)*4)+1,lord:DASHA_ORDER[index%9],fraction:x-index};}
 function wallParts(ms,tz) {
   const parts = new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));
@@ -82,6 +84,7 @@ export function validateProfile(profile) {
 }
 function astro() {if(!globalThis.Astronomy) throw new Error('The astronomy library did not load. Reload the application.'); return configureAstronomy(globalThis.Astronomy);}
 export function ayanamsa(date,mode='Spica') {
+  if(ephemeris())return ephemeris().ayanamsa(date,mode);
   if(mode==='Spica'){
     // ICRS J2000 Spica and Hipparcos proper motion (SIMBAD). This is an
     // ecliptic-of-date anchor, not JHora's solar/invariable-plane True Lahiri.
@@ -92,7 +95,8 @@ export function ayanamsa(date,mode='Spica') {
   const t=(new Date(date).getTime()-Date.UTC(2000,0,1,12))/(36525*DAY);
   return (mode==='KP'?23.76024:23.85675) + 1.3969713*t + 0.0003086*t*t;
 }
-export function tropicalLongitude(planet,date,nodes='true') {
+export function tropicalLongitude(planet,date,nodes='true',positionMode='true') {
+  if(ephemeris())return ephemeris().tropicalLongitude(planet,date,nodes,positionMode);
   const a=astro();
   if(planet==='Sun')return apparentSolarLongitude(date);
   if(planet==='Rahu'||planet==='Ketu') {
@@ -107,18 +111,22 @@ export function tropicalLongitude(planet,date,nodes='true') {
   return a.Ecliptic(a.GeoVector(planet,new Date(date),true)).elon;
 }
 export function ascendant(date,lat,lon,mode='Spica') {
+  if(ephemeris())return ephemeris().houses(date,lat,lon,mode).ascendant;
   const theta=norm(astro().SiderealTime(new Date(date))*15+lon)*rad;
   const t=(new Date(date).getTime()-Date.UTC(2000,0,1,12))/(36525*DAY), eps=(23.4392911-.0130042*t)*rad;
   return norm(Math.atan2(-Math.cos(theta),Math.sin(theta)*Math.cos(eps)+Math.tan(lat*rad)*Math.sin(eps))/rad+180-ayanamsa(date,mode));
 }
-export function positions(date,mode='Spica',withSpeed=true,nodes='true') {
+export function siderealLongitude(planet,date,mode='Spica',nodes='true',positionMode='true'){
+  return ephemeris()?ephemeris().position(planet,date,mode,nodes,positionMode).longitude:norm(tropicalLongitude(planet,date,nodes,positionMode)-ayanamsa(date,mode));
+}
+export function positions(date,mode='Spica',withSpeed=true,nodes='true',positionMode='true') {
   const result={}; const aya=ayanamsa(date,mode);
   for(const name of PLANETS) {
-    const longitude=norm(tropicalLongitude(name,date,nodes)-aya);
+    const computed=ephemeris()?.position(name,date,mode,nodes,positionMode),longitude=computed?.longitude??norm(tropicalLongitude(name,date,nodes,positionMode)-aya);
     // Use a short central interval: true nodes can briefly move direct.
-    const interval=DAY/24,speed=withSpeed?angleDiff(tropicalLongitude(name,new Date(+new Date(date)+interval/2),nodes),tropicalLongitude(name,new Date(+new Date(date)-interval/2),nodes))*24:null;
+    const interval=DAY/24,speed=withSpeed?(computed?.speed??angleDiff(tropicalLongitude(name,new Date(+new Date(date)+interval/2),nodes,positionMode),tropicalLongitude(name,new Date(+new Date(date)-interval/2),nodes,positionMode))*24):null;
     const nak=nakshatra(longitude);
-    result[name]={name,longitude,sign:signOf(longitude),degree:norm(longitude,30),retrograde:speed==null?null:speed<0,speed,nakshatraName:nak.name,nakshatraIndex:nak.index,pada:nak.pada,starLord:nak.lord,source:'Calculated'};
+    result[name]={name,...computed,longitude,sign:signOf(longitude),degree:norm(longitude,30),retrograde:speed==null?null:speed<0,speed,nakshatraName:nak.name,nakshatraIndex:nak.index,pada:nak.pada,starLord:nak.lord,source:'Calculated'};
   }
   return result;
 }
@@ -213,6 +221,7 @@ export function vimshottari(moonLongitude,birth) {
   return periods;
 }
 export function subPeriods(parent) {
+  if(parent.clock)return clockSubperiods(parent,subPeriods);
   if(parent.order?.length){
     const sequence=parent.subOrder||parent.order,weights=parent.subWeights||parent.weights||Object.fromEntries(sequence.map(x=>[x,1])),index=parent.subOrder?0:Math.max(0,sequence.indexOf(parent.lord)),order=sequence.slice(index).concat(sequence.slice(0,index)),sum=order.reduce((s,l)=>s+(weights[l]||0),0);
     let start=parent.start;return order.filter(l=>(weights[l]||0)>0).map((lord,i,arr)=>{const end=i===arr.length-1?parent.end:Math.round(start+(parent.end-parent.start)*weights[lord]/sum),row={lord,start,end,source:parent.source,system:parent.system,order:sequence,weights};start=end;return row;});
@@ -257,7 +266,7 @@ export function createModel(profile,overrides={},options={}) {
   const calculation=calculationSettings(profile.calculation);profile={...profile,calculation};
   const birth=options.instant?new Date(options.instant):validateProfile(profile);if(!Number.isFinite(+birth))throw new Error('Invalid chart instant.');
   if(options.instant){const local=localParts(birth,profile.tz);profile={...profile,date:local.date,time:local.time,utcOffset:''};}
-  const planets=positions(birth,calculation.ayanamsa,true,calculation.nodes);
+  const planets=positions(birth,calculation.ayanamsa,true,calculation.nodes,calculation.positionMode);
   planets.Ascendant={name:'Ascendant',longitude:ascendant(birth,+profile.lat,+profile.lon,calculation.ayanamsa),source:'Calculated',retrograde:false};
   for(const [name,longitude] of Object.entries(overrides.longitudes||{})) {if(POINTS.includes(name))planets[name]={...planets[name],longitude,source:'JHora / practitioner'};}
   for(const [name,motion]of Object.entries(overrides.motions||{}))if(planets[name])Object.assign(planets[name],{retrograde:motion==='retrograde',motionSource:'JHora / practitioner'});
@@ -267,7 +276,7 @@ export function createModel(profile,overrides={},options={}) {
   for(const name of POINTS) if(overrides.vargas?.[1]?.[name]!=null) planets[name].sign=overrides.vargas[1][name];
   const specials={...overrides.specialLagnas};
   const phase=norm(planets.Moon.longitude-planets.Sun.longitude), yogaIndex=Math.floor(norm(planets.Sun.longitude+planets.Moon.longitude)/(40/3));
-  const model={profile,birth:birth.toISOString(),planets,vargas,arudhas:arudhas(vargas[1].signs,overrides.arudhas),karakas8:karakas(planets,true),karakas7:karakas(planets,false),specials,daylight:null,overrides,calculation,ayanamsa:ayanamsa(birth,calculation.ayanamsa),kpAyanamsa:ayanamsa(birth,'KP'),panchang:{tithi:Math.floor(phase/12)+1,paksha:phase<180?'Shukla':'Krishna',yoga: yogaIndex+1,weekday:new Intl.DateTimeFormat('en',{timeZone:profile.tz,weekday:'long'}).format(birth)}};
+  const model={profile,birth:birth.toISOString(),planets,vargas,arudhas:arudhas(vargas[1].signs,overrides.arudhas),karakas8:karakas(planets,true),karakas7:karakas(planets,false),specials,daylight:null,overrides,calculation,ephemeris:ephemeris()?.description||'Approximate legacy engine',ayanamsa:ayanamsa(birth,calculation.ayanamsa),kpAyanamsa:ayanamsa(birth,'KP'),panchang:{tithi:Math.floor(phase/12)+1,paksha:phase<180?'Shukla':'Krishna',yoga: yogaIndex+1,weekday:new Intl.DateTimeFormat('en',{timeZone:profile.tz,weekday:'long'}).format(birth)}};
   model.points=calculatePoints(model);model.daylight=daylight(profile,birth,model.points.solar);model.arudhas=model.points.vargaPoints[1].arudhas;model.arudhaLongitudes=model.points.arudhaLongitudes;model.specials=model.points.specials;model.upagrahas=model.points.upagrahas;
   model.calculatedStrengths=calculateStrengths(model);model.strengths=mergeStrengths(model.calculatedStrengths,overrides.strengths);
   const calculatedAV=calculateAshtakavarga(model);model.ashtakavarga={...calculatedAV,...overrides.ashtakavarga,sav:overrides.ashtakavarga?.sav?.length===12?overrides.ashtakavarga.sav:calculatedAV.sav,bav:{...calculatedAV.bav,...overrides.ashtakavarga?.bav}};
@@ -276,7 +285,7 @@ export function createModel(profile,overrides={},options={}) {
   return model;
 }
 export function transitSnapshot(model,date) {
-  const planets=positions(date,model.calculation.ayanamsa,true,model.calculation.nodes), c=model.vargas[1].signs;
+  const planets=positions(date,model.calculation.ayanamsa,true,model.calculation.nodes,model.calculation.positionMode), c=model.vargas[1].signs;
   const pressure=SIGNS.map((name,sign)=>{const names=['Sun','Mars','Saturn','Rahu','Ketu'].filter(n=>planets[n].sign===sign||grahaTargets(n,planets[n].sign).includes(sign));return {name,sign,planets:names,count:names.length,house:houseFrom(sign,c.Ascendant)};}).sort((a,b)=>b.count-a.count);
   const points={Lagna:c.Ascendant,Moon:c.Moon,Sun:c.Sun,...Object.fromEntries(model.karakas8.map(k=>[k.karaka,c[k.name]])),...model.arudhas};
   if(model.specials.Ghatika!=null)points['Ghatika Lagna']=signOf(model.specials.Ghatika);
@@ -289,9 +298,9 @@ export function monthlyTransits(model,anchor) {
   return out;
 }
 export function findIngresses(model,from,to) {
-  const results=[];const names=['Sun','Mars','Jupiter','Saturn','Rahu'];let ms=+new Date(from),end=+new Date(to),prev=Object.fromEntries(names.map(n=>[n,signOf(norm(tropicalLongitude(n,new Date(ms),model.calculation.nodes)-ayanamsa(new Date(ms),model.calculation.ayanamsa)))]));
+  const results=[];const names=['Sun','Mars','Jupiter','Saturn','Rahu'];let ms=+new Date(from),end=+new Date(to),prev=Object.fromEntries(names.map(n=>[n,signOf(siderealLongitude(n,new Date(ms),model.calculation.ayanamsa,model.calculation.nodes,model.calculation.positionMode))]));
   for(let next=Math.min(ms+DAY,end);next<=end&&ms<end;next=Math.min(next+DAY,end)) {
-    for(const name of names){const s=signOf(norm(tropicalLongitude(name,new Date(next),model.calculation.nodes)-ayanamsa(new Date(next),model.calculation.ayanamsa)));if(s!==prev[name]){let lo=ms,hi=next;for(let i=0;i<18;i++){const mid=(lo+hi)/2,sm=signOf(norm(tropicalLongitude(name,new Date(mid),model.calculation.nodes)-ayanamsa(new Date(mid),model.calculation.ayanamsa)));if(sm===prev[name])lo=mid;else hi=mid;}results.push({planet:name,from:prev[name],sign:s,date:new Date(hi).toISOString(),house:houseFrom(s,model.vargas[1].signs.Ascendant)});prev[name]=s;}}
+    for(const name of names){const s=signOf(siderealLongitude(name,new Date(next),model.calculation.ayanamsa,model.calculation.nodes,model.calculation.positionMode));if(s!==prev[name]){let lo=ms,hi=next;for(let i=0;i<18;i++){const mid=(lo+hi)/2,sm=signOf(siderealLongitude(name,new Date(mid),model.calculation.ayanamsa,model.calculation.nodes,model.calculation.positionMode));if(sm===prev[name])lo=mid;else hi=mid;}results.push({planet:name,from:prev[name],sign:s,date:new Date(hi).toISOString(),house:houseFrom(s,model.vargas[1].signs.Ascendant)});prev[name]=s;}}
     ms=next;
   }return results.sort((a,b)=>a.date.localeCompare(b.date));
 }

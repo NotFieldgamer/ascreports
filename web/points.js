@@ -1,6 +1,7 @@
-import {PLANETS,LORDS,SIGNS,DAY,norm,signOf,houseFrom,ascendant,ayanamsa,tropicalLongitude,nakshatra,arudhas,arudhaLongitude,vargaSign} from './engine.js';
+import {PLANETS,LORDS,SIGNS,DAY,norm,signOf,houseFrom,ascendant,ayanamsa,tropicalLongitude,nakshatra,arudhas,arudhaLongitude,vargaSign,siderealLongitude} from './engine.js';
 import {calculationSettings} from './calculations.js';
 import {dashaSignLord} from './dashas.js';
+import {ephemeris} from './ephemeris.js';
 
 const WEEK=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
 const HORA=['Saturn','Jupiter','Mars','Sun','Venus','Mercury','Moon'];
@@ -16,7 +17,14 @@ function weekday(instant,tz){const p=localParts(instant,tz);return utcDate(p.yea
 export function solarContext(instant,profile){
   const A=globalThis.Astronomy,date=new Date(instant),observer=new A.Observer(+profile.lat,+profile.lon,0);
   const settings=calculationSettings(profile.calculation);
-  const find=(direction,limit)=>(settings.sunrise==='centre'?A.SearchAltitude('Sun',observer,direction,date,limit,0):A.SearchRiseSet('Sun',observer,direction,date,limit))?.date;
+  const find=(direction,limit)=>{
+    if(ephemeris()){
+      let start=+date+(limit<0?-2*DAY:0),found=null;
+      for(let i=0;i<4;i++){const next=ephemeris().riseSet(start,+profile.lat,+profile.lon,direction,settings.sunrise,settings.positionMode);if(next==null||next>+date+(limit>0?2*DAY:0))break;found=new Date(next);if(limit>0)break;start=next+1000;}
+      return found;
+    }
+    return (settings.sunrise==='centre'?A.SearchAltitude('Sun',observer,direction,date,limit,0):A.SearchRiseSet('Sun',observer,direction,date,limit))?.date;
+  };
   const previousRise=find(1,-2),nextRise=find(1,2),previousSet=find(-1,-2),nextSet=find(-1,2);
   if(!previousRise||!nextRise||!previousSet||!nextSet)return {available:false,reason:'Sunrise / sunset is absent within two days at this latitude; time-derived points require a supplied convention.'};
   const isDay=+previousRise>+previousSet,start=isDay?previousRise:previousSet,end=isDay?nextSet:nextRise;
@@ -26,10 +34,12 @@ export function solarContext(instant,profile){
   return {available:true,isDay,previousRise:+previousRise,nextRise:+nextRise,previousSet:+previousSet,nextSet:+nextSet,start:+start,end:+end,elapsedMinutes:elapsed,fraction,dayLord,weekday:WEEK.indexOf(dayLord),horaLord,horaNumber:horaNumber+1,dayHours:(isDay?+nextSet-+previousRise:+previousSet-+previousRise)/3600000};
 }
 export function midheaven(instant,longitude,mode='Spica'){
+  if(ephemeris())return ephemeris().houses(instant,0,longitude,mode).midheaven;
   const A=globalThis.Astronomy,T=(+new Date(instant)-Date.UTC(2000,0,1,12))/(36525*DAY),e=(23.4392911-.0130042*T)*Math.PI/180,theta=norm(A.SiderealTime(new Date(instant))*15+longitude)*Math.PI/180;
   return norm(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(e))*180/Math.PI-ayanamsa(instant,mode));
 }
-export function declination(planet,instant){
+export function declination(planet,instant,positionMode='true'){
+  if(ephemeris())return ephemeris().declination(planet,instant,positionMode);
   const A=globalThis.Astronomy,date=new Date(instant);return A.EquatorFromVector(A.RotateVector(A.Rotation_EQJ_EQD(date),A.GeoVector(planet,date,true))).dec;
 }
 export function varnadaSign(ascSign,horaSign){
@@ -42,13 +52,13 @@ export function calculatePoints(model){
   const p=model.planets,c=model.vargas[1].signs,solar=solarContext(model.birth,model.profile),specials={},upagrahas={},events={},sources={};
   const at=time=>ascendant(new Date(time),+model.profile.lat,+model.profile.lon,settings.ayanamsa);
   if(solar.available){
-    const sunriseSun=norm(tropicalLongitude('Sun',new Date(solar.previousRise))-ayanamsa(new Date(solar.previousRise),settings.ayanamsa)),solarBase=settings.specialSun==='instant'?p.Sun.longitude:sunriseSun;
+    const sunriseSun=siderealLongitude('Sun',new Date(solar.previousRise),settings.ayanamsa,settings.nodes,settings.positionMode),solarBase=settings.specialSun==='instant'?p.Sun.longitude:sunriseSun;
     for(const [name,rate]of [['Bhava',.25],['Hora',.5],['Ghatika',1.25],['Vighati',5]])specials[name]=norm(solarBase+solar.elapsedMinutes*rate);
     specials.Varnada=varnadaSign(c.Ascendant,signOf(specials.Hora))*30+p.Ascendant.degree;
     specials.Pranapada=norm(p.Sun.longitude+solar.elapsedMinutes*5+[0,240,120][c.Sun%3]);
     const first=norm(solar.weekday+(solar.isDay?0:4),7),part=(solar.end-solar.start)/8;
     for(const [name,planet,middle]of [['Gulika','Saturn',false],['Maandi','Saturn',true],['Kaala','Sun',true],['Mrityu','Mars',true],['Artha Praharaka','Mercury',true],['Yama Ghantaka','Jupiter',true]]){
-      const index=norm(WEEK.indexOf(planet)-first,7),time=solar.start+(index+(middle?.5:0))*part;upagrahas[name]=at(time);events[name]=new Date(time).toISOString();
+      const index=norm(WEEK.indexOf(planet)-first,8),offset=middle?.5:0,time=solar.start+(index+offset)*part;upagrahas[name]=at(time);events[name]=new Date(time).toISOString();
     }
   }
   specials.Sree=norm(p.Ascendant.longitude+nakshatra(p.Moon.longitude).fraction*360);
@@ -72,7 +82,7 @@ export function calculatePoints(model){
     if(id==='1')Object.assign(padas,model.overrides.arudhas||{});
     vargaPoints[id]={arudhas:padas,specials:Object.fromEntries(Object.entries(specials).map(([k,l])=>[k,vargaSign(l,+id,settings)])),upagrahas:Object.fromEntries(Object.entries(upagrahas).map(([k,l])=>[k,vargaSign(l,+id,settings)]))};
   }
-  return {specials,upagrahas,solar,events,sources,vargaPoints,arudhaLongitudes,arudhaLords,method:'Bhava/Hora/Ghatika/Vighati: selected solar base plus 0.25/0.5/1.25/5 degrees per elapsed minute. Sunrise follows the saved definition. Varnada: B.V. Raman parity count. Gulika: start of Saturn eighth; Maandi: midpoint. Seven weekday lords wrap in order; the last eighth is unruled. Night starts with the fifth weekday lord. Longitude-based arudhas reflect the house cusp through its selected lord, subtract 90 degrees in the declared exception arcs and map the physical pada into vargas. Co-lord selection uses companions, dignity, modality and degree tie-breaks.'};
+  return {specials,upagrahas,solar,events,sources,vargaPoints,arudhaLongitudes,arudhaLords,method:'Bhava/Hora/Ghatika/Vighati: selected solar base plus 0.25/0.5/1.25/5 degrees per elapsed minute. Sunrise follows the saved definition. Varnada: B.V. Raman parity count. Gulika: start of Saturn eighth; Maandi: midpoint. The eight-slot cycle retains an unruled slot after Saturn when wrapping. Night starts with the fifth weekday lord. Longitude-based arudhas reflect the house cusp through its selected lord, subtract 90 degrees in the declared exception arcs and map the physical pada into vargas. Co-lord selection uses companions, dignity, modality and degree tie-breaks.'};
 }
 // Classical Pachakadi relationship table: target planet, required house and inimical marker.
 const PACHAKADI={Sun:[['Saturn',6,true],['Mars',7,false],['Jupiter',9,false],['Venus',11,false]],Moon:[['Venus',7,false],['Mars',9,false],['Saturn',11,false],['Sun',3,false]],Mars:[['Sun',2,false],['Moon',6,false],['Saturn',11,false],['Mercury',12,true]],Mercury:[['Moon',2,false],['Jupiter',4,false],['Venus',5,false],['Mars',3,true]],Jupiter:[['Saturn',6,true],['Mars',5,false],['Moon',7,false],['Sun',12,false]],Venus:[['Moon',2,false],['Mercury',6,false],['Sun',12,false],['Saturn',4,true]],Saturn:[['Venus',3,false],['Moon',11,false],['Jupiter',6,true],['Mars',7,false]]};

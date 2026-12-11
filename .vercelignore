@@ -2,5 +2,9 @@ node_modules
 .git
 .env
 .env.*
+!.env.example
 test-output
 *.log
+dist
+.agents
+.codex

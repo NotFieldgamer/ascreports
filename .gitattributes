@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.png binary
+vendor/ephemeris/** -text
+vendor/swiss/wasm/** -text
