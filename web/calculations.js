@@ -4,7 +4,7 @@ export const CALCULATION_CHOICES={
   ayanamsa:[['Spica','True Chitrapaksha · Spica'],['Lahiri','Traditional Lahiri'],['KP','Krishnamurti']],
   positionMode:[['true','True geometric positions · JHora recipe'],['apparent','Apparent positions']],
   dashaYear:[['true-tropical','True tropical solar years'],['mean-tropical','Mean tropical years - 365.24219 days']],
-  annualDashaSeed:[['annual-chart','Annual chart Moon / Lagna · JHora current recipe'],['progressed-natal','Progressed natal Moon / Muntha']],
+  annualDashaSeed:[['annual-chart','Annual chart Moon / Lagna'],['progressed-natal','Progressed natal Moon / Muntha']],
   nodes:[['true','True · osculating lunar nodes'],['mean','Mean lunar nodes']],
   d2:[['us','D-2 · Uma Shambhu'],['traditional','D-2 · Cancer / Leo']],
   d3:[['us','D-3 · Uma Shambhu'],['traditional','D-3 · Parashari trines']],

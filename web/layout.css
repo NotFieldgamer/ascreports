@@ -254,3 +254,5 @@
   .report-preview { padding: 18px 16px; }
   .auth-panel { padding-right: 18px; padding-left: 18px; }
 }
+
+.comparison-notice{border:1px solid #e4d5b6;background:#fffbf2;border-radius:10px;padding:9px 13px;margin:0 0 16px;font-size:12px;color:#715820}.comparison-notice summary{cursor:pointer;font-weight:600}.comparison-notice p{margin:9px 0}.comparison-notice .actions{gap:16px;flex-wrap:wrap}.comparison-notice a{color:#514aaa}

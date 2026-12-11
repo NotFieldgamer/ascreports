@@ -1,4 +1,5 @@
 import {calculationRows,CALCULATION_PRECISION} from './calculations.js';
+import {verificationSection} from './verification.js';
 import {calculatedReportSections} from './calculated-report.js';
 import {dataReportConfig} from './report-options.js';
 import {chartPlanetStatus,chartPlacementText,PLANET_STATUS_LEGEND,SIGNS,SIGN_SHORT,LORDS,PLANETS,POINTS,VARGAS,DAY,YEAR,norm,houseFrom,signOf,dignity,grahaTargets,rasiAspects,argala,coverage,runningDasha,transitSnapshot,monthlyTransits,formatDate,longitudeText,kpChain,positions} from './engine.js';
@@ -150,5 +151,5 @@ export function reportSections(model,config,anchor){
   config=dataReportConfig(config);
   const base=baseReportTables(model,config,anchor),additions=calculatedReportSections(model,config,anchor);
   const notes=(config.customWidgets||[]).filter(w=>w.text?.trim()).map(w=>({id:'custom-'+w.id,title:w.title,paragraphs:[w.text]}));
-  return [base[0],{id:'calculation-recipe',title:'Calculation inputs and conventions',paragraphs:[CALCULATION_PRECISION,PLANET_STATUS_LEGEND+' Rahu/Ketu dignity is unassigned; reference motions can be imported.'],columns:['Input / setting','Value'],rows:[['Birth local',model.profile.date+' '+model.profile.time+' · '+model.profile.tz],['Birth UTC',model.birth],['Coordinates',model.profile.lat+', '+model.profile.lon],['Chart zodiac','Sidereal; whole-sign houses'],...calculationRows(model.calculation),['Ayanamsa degrees',model.ayanamsa.toFixed(8)]]},...base.slice(1),...additions,...notes];
+  return [base[0],verificationSection(model,config),{id:'calculation-recipe',title:'Calculation inputs and conventions',paragraphs:[CALCULATION_PRECISION,PLANET_STATUS_LEGEND+' Rahu/Ketu dignity is unassigned; reference motions can be imported.'],columns:['Input / setting','Value'],rows:[['Birth local',model.profile.date+' '+model.profile.time+' · '+model.profile.tz],['Birth UTC',model.birth],['Coordinates',model.profile.lat+', '+model.profile.lon],['Chart zodiac','Sidereal; whole-sign houses'],...calculationRows(model.calculation),['Ayanamsa degrees',model.ayanamsa.toFixed(8)]]},...base.slice(1),...additions,...notes];
 }

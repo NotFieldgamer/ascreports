@@ -4,10 +4,12 @@ import {calculateAnnual,annualReportRows,annualOptions} from './annual.js';
 import {DASHA_CATALOG} from './dashas.js';
 import {SPECIAL_NAMES,UPAGRAHA_NAMES,marakaIndicators} from './points.js';
 import {chakraData} from './chakra.js';
+import {verificationSection} from './verification.js';
 
 export function annualSections(natal,config,years){
   const sections=[],add=(id,title,body)=>sections.push({id,title,...body}),options=year=>annualOptions(config,year,natal);
   for(const year of years){const a=calculateAnnual(natal,year,options(year)),m=a.model,c=m.vargas[1].signs,prefix='annual-'+year+'-';
+    sections.push(verificationSection(natal,config,prefix+'verification',year+' · JHora comparison status'));
     add(prefix+'summary',year+' · Varshaphal solar return',{paragraphs:[a.method,`Source: ${a.source}. ${a.notes}`],columns:['Annual detail','Value'],rows:annualReportRows(a)});
     for(const id of [1,...(config.charts||[1,9,10]).filter(n=>n!==1)]){const v=VARGAS.find(v=>v.id===id);add(prefix+'chart-'+id,year+' · D-'+id+' '+v.name,{layout:'chart',chart:m.vargas[id],paragraphs:[`Source: ${m.vargas[id].source}. Attribution: ${v.person}.`],columns:['Reference','Sign','Jupiter house','Saturn house'],rows:[['Lagna',SIGNS[m.vargas[id].signs.Ascendant],houseFrom(m.vargas[id].signs.Jupiter,m.vargas[id].signs.Ascendant),houseFrom(m.vargas[id].signs.Saturn,m.vargas[id].signs.Ascendant)],['Moon',SIGNS[m.vargas[id].signs.Moon],houseFrom(m.vargas[id].signs.Jupiter,m.vargas[id].signs.Moon),houseFrom(m.vargas[id].signs.Saturn,m.vargas[id].signs.Moon)]]});}
     add(prefix+'planets',year+' · annual planet longitudes',{paragraphs:[PLANET_STATUS_LEGEND],columns:['Point','Longitude','Nakshatra / pada','Annual house','Motion / dignity','Source'],rows:POINTS.map(p=>[p,longitudeText(m.planets[p].longitude),m.planets[p].nakshatraName+' · '+m.planets[p].pada,houseFrom(c[p],c.Ascendant),chartPlanetStatus(m.vargas[1],p).text,m.planets[p].source])});
