@@ -1,6 +1,7 @@
 import {SIGNS,PLANETS,LORDS,VARGAS,POINTS,YEAR,DAY,norm,signOf,angleDiff,houseFrom,createModel,ayanamsa,tropicalLongitude,nakshatra,longitudeText} from './engine.js';
 import {annualDashas} from './dashas.js';
 import {marakaIndicators,localParts} from './points.js';
+import {calculationRows,CALCULATION_PRECISION} from './calculations.js';
 
 const cache=new WeakMap();
 export function parseAnnualYears(input){
@@ -10,17 +11,25 @@ export function parseAnnualYears(input){
     for(let y=Math.min(a,b);y<=Math.max(a,b);y++)set.add(y);
   }if(!set.size)throw new Error('Enter at least one annual year.');return [...set].sort((a,b)=>a-b);
 }
-export function solarReturn(natal,year,mode='sidereal'){
+export function solarReturn(natal,year,mode='tropical'){
   if(!Number.isInteger(year)||year<1||year>9999)throw new Error('Invalid solar-return year.');
+  if(!['tropical','sidereal'].includes(mode))throw new Error('Choose tropical or sidereal return timing.');
   const age=year-Number(natal.profile.date.slice(0,4)),target=mode==='tropical'?tropicalLongitude('Sun',natal.birth):natal.planets.Sun.longitude;
   let time=+new Date(natal.birth)+age*(mode==='tropical'?365.2425:365.25636)*DAY,iteration=0,error=Infinity;
-  const longitude=ms=>norm(tropicalLongitude('Sun',new Date(ms))-(mode==='tropical'?0:ayanamsa(new Date(ms))));
+  const longitude=ms=>norm(tropicalLongitude('Sun',new Date(ms))-(mode==='tropical'?0:ayanamsa(new Date(ms),natal.calculation.ayanamsa)));
   for(;iteration<25;iteration++){
     const actual=longitude(time);error=angleDiff(actual,target);if(Math.abs(error)<1e-8)break;
     const speed=angleDiff(longitude(time+DAY/2),longitude(time-DAY/2));if(!Number.isFinite(speed)||Math.abs(speed)<.3)throw new Error('Solar return could not be resolved by the ephemeris.');time-=Math.max(-180,Math.min(180,error/speed))*DAY;
   }
   if(!Number.isFinite(time)||Math.abs(error)>1e-5)throw new Error('Solar-return solution did not converge for this year.');
   return {instant:Math.round(time),errorDegrees:Math.abs(error),iterations:iteration,mode,targetLongitude:target};
+}
+export function annualOptions(config,year,natal){const times=natal&&config.annualReferenceBirthUTC&&config.annualReferenceBirthUTC!==natal.birth?{}:config.annualReferenceTimes;return {mode:config.annualMode||'tropical',munthaMode:config.annualMuntha||'varga',...(config.annualLocation||{}),referenceUTC:times?.[year]||'',nextReferenceUTC:times?.[year+1]||''};}
+function referenceReturn(raw,year,computed){
+  if(!raw)return computed;
+  if(typeof raw!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(raw))throw new Error('Reference return time must be an explicit UTC timestamp, for example 2026-07-16T11:14:11Z.');
+  const instant=Date.parse(raw);if(!Number.isFinite(instant)||new Date(instant).toISOString().slice(0,10)!==raw.slice(0,10)||new Date(instant).getUTCFullYear()!==year||Math.abs(instant-computed.instant)>7*DAY)throw new Error('Reference return time must be a real UTC date within seven days of the calculated return in the selected year.');
+  return {...computed,instant,source:'JHora / practitioner UTC',calculatedInstant:computed.instant,offsetSeconds:(instant-computed.instant)/1000,errorDegrees:null};
 }
 function tajakaAspect(a,b){const h=houseFrom(b,a);return [3,5,9,11].includes(h)?'Friendly':[1,4,7,10].includes(h)?'Inimical':'Neutral';}
 function annualSahams(model){
@@ -48,18 +57,19 @@ function tajakaConnections(model){
 export function calculateAnnual(natal,year,options={}){
   if(!Number.isInteger(year)||year<1||year>9998)throw new Error('Enter an annual year from 1 through 9998.');
   let entries=cache.get(natal);if(!entries){entries=new Map();cache.set(natal,entries);}const key=JSON.stringify([year,options]);if(entries.has(key))return entries.get(key);
-  const mode=options.mode==='tropical'?'tropical':'sidereal',ret=solarReturn(natal,year,mode),next=solarReturn(natal,year+1,mode),location={place:options.place||natal.profile.place,lat:options.lat??natal.profile.lat,lon:options.lon??natal.profile.lon,tz:options.tz||natal.profile.tz};
+  const mode=options.mode==='sidereal'?'sidereal':'tropical',ret=referenceReturn(options.referenceUTC,year,solarReturn(natal,year,mode)),next=referenceReturn(options.nextReferenceUTC,year+1,solarReturn(natal,year+1,mode)),location={place:options.place||natal.profile.place,lat:options.lat??natal.profile.lat,lon:options.lon??natal.profile.lon,tz:options.tz||natal.profile.tz};
   if(!Number.isFinite(+location.lat)||Math.abs(+location.lat)>89||!Number.isFinite(+location.lon)||Math.abs(+location.lon)>180)throw new Error('Enter valid annual-chart coordinates.');new Intl.DateTimeFormat('en',{timeZone:location.tz});
   const supplied=natal.overrides.annual?.year===year?natal.overrides.annual:null,annualOverrides={};
-  if(supplied)for(const k of ['longitudes','vargas','arudhas','specialLagnas','upagrahas','dashas','strengths','ashtakavarga','kpCusps'])if(supplied[k])annualOverrides[k]=supplied[k];
+  if(supplied)for(const k of ['longitudes','motions','vargas','arudhas','arudhaLongitudes','specialLagnas','upagrahas','dashas','strengths','ashtakavarga','kpCusps'])if(supplied[k])annualOverrides[k]=supplied[k];
   const model=createModel({...natal.profile,...location},annualOverrides,{instant:new Date(ret.instant)}),age=year-Number(natal.profile.date.slice(0,4)),muntha=norm(natal.vargas[1].signs.Ascendant*30+natal.planets.Ascendant.degree+age*30),c=model.vargas[1].signs,day=model.points.solar.isDay!==false;
   const dayKnown=model.points.solar.available,triplicity=(day?['Sun','Venus','Saturn','Venus']:['Jupiter','Moon','Mercury','Mars'])[c.Ascendant%4];
   const candidateRoles=[['Munthesh',LORDS[signOf(muntha)]],['Janma lagnesh',LORDS[natal.vargas[1].signs.Ascendant]],['Varsha lagnesh',LORDS[c.Ascendant]],['Trirashi lord',dayKnown?triplicity:null],['Dina / ratri lord',dayKnown?LORDS[c[day?'Sun':'Moon']]:null]];
   const candidates=candidateRoles.map(([role,planet])=>planet?({role,planet,strength:model.strengths.pancha.find(x=>x.name===planet)?.score||0,aspect:tajakaAspect(c[planet],c.Ascendant),house:houseFrom(c[planet],c.Ascendant)}):({role,planet:'Unavailable',strength:null,aspect:'Unknown',house:null})),eligible=candidates.filter(x=>['Friendly','Inimical'].includes(x.aspect)).sort((a,b)=>b.strength-a.strength),varshesh=dayKnown?(eligible[0]?.planet||LORDS[c.Ascendant]):'Unavailable';
   const dashas=annualDashas(natal,model,ret.instant,next.instant,year),maraka=marakaIndicators(model),sahams=annualSahams(model),connections=tajakaConnections(model);
-  const result={year,age,model,start:ret.instant,end:next.instant,returnInfo:ret,local:localParts(ret.instant,location.tz),location,muntha,munthesh:LORDS[signOf(muntha)],varshesh,candidates,dashas,sahams,connections,maraka,source:supplied?'Calculated solar return with supplied annual overrides':'Calculated · solar return',notes:supplied?.notes||'',method:'Return matches the natal solar longitude, solved numerically. Sidereal Lahiri is the default; tropical return is selectable. Annual location changes the Ascendant, houses, lagnas and strengths. Varshesh uses Panchavargiya rank among five candidates aspecting annual Lagna. Sahams use declared day/night formulas and sign-arc correction.'+(!dayKnown?' Sunrise/sunset is unavailable at this location; day/night Sahams and Varshesh are left unavailable.':'')};
+  const munthaMode=options.munthaMode==='rasi'?'rasi':'varga',munthaSigns=Object.fromEntries(VARGAS.map(v=>[v.id,munthaMode==='rasi'?signOf(muntha):norm(natal.vargas[v.id].signs.Ascendant+age,12)]));
+  const result={year,age,munthaMode,munthaSigns,natalBirth:natal.birth,natalCoordinates:natal.profile.lat+', '+natal.profile.lon,model,start:ret.instant,end:next.instant,returnInfo:ret,local:localParts(ret.instant,location.tz),location,muntha,munthesh:LORDS[signOf(muntha)],varshesh,candidates,dashas,sahams,connections,maraka,source:ret.source|| (supplied?'Calculated solar return with supplied annual overrides':'Calculated · solar return'),notes:supplied?.notes||'',method:'Return matches the natal solar longitude, solved numerically. Exact tropical return is the default, with sidereal return selectable. Both display sidereal charts using the saved calculation recipe. A supplied UTC return replaces the chart instant and dasha interval start. Annual location changes the Ascendant, houses, lagnas and strengths. Varshesh uses Panchavargiya rank among five candidates aspecting annual Lagna. Sahams use declared day/night formulas and sign-arc correction.'+' '+CALCULATION_PRECISION+(!dayKnown?' Sunrise/sunset is unavailable at this location; day/night Sahams and Varshesh are left unavailable.':'')};
   entries.set(key,result);return result;
 }
 export function annualReportRows(annual){const a=annual,m=a.model;return [
- ['Return year',a.year],['Completed years',a.age],['Solar return UTC',new Date(a.start).toISOString()],['Next solar return UTC',new Date(a.end).toISOString()],['Local return',a.local.date+' '+a.local.time+' · '+a.location.tz],['Return method',a.returnInfo.mode],['Solar longitude residual',a.returnInfo.errorDegrees.toExponential(3)+'°'],['Place',a.location.place],['Coordinates',a.location.lat+', '+a.location.lon],['Muntha',longitudeText(a.muntha)],['Munthesh',a.munthesh],['Varshesh',a.varshesh],['AL',SIGNS[m.arudhas.AL]],['UL',SIGNS[m.arudhas.UL]],['VL / Varnada',m.specials.Varnada!=null?longitudeText(m.specials.Varnada):'Unavailable'],['Maandi',m.upagrahas.Maandi!=null?longitudeText(m.upagrahas.Maandi):'Unavailable'],['Gulika',m.upagrahas.Gulika!=null?longitudeText(m.upagrahas.Gulika):'Unavailable'],['Vighati',m.specials.Vighati!=null?longitudeText(m.specials.Vighati):'Unavailable'],['Maraka lords',a.maraka.lords.join(', ')],['Badhaka',SIGNS[a.maraka.badhaka]+' · '+a.maraka.badhakaLord]
+ ['Return year',a.year],['Completed years',a.age],['Solar return UTC',new Date(a.start).toISOString()],['Next solar return UTC',new Date(a.end).toISOString()],['Local return',a.local.date+' '+a.local.time+' · '+a.location.tz],['Return method',a.returnInfo.mode],['Timing source',a.source],['Solar longitude residual · internal only',a.returnInfo.errorDegrees==null?'Supplied reference UTC':a.returnInfo.errorDegrees.toExponential(3)+'°'],...(a.returnInfo.calculatedInstant?[['Calculated return UTC',new Date(a.returnInfo.calculatedInstant).toISOString()],['Reference adjustment',a.returnInfo.offsetSeconds.toFixed(3)+' seconds']]:[]),...calculationRows(m.calculation),['Birth UTC',a.natalBirth],['Birth coordinates',a.natalCoordinates],['Place',a.location.place],['Coordinates',a.location.lat+', '+a.location.lon],['Muntha · Rasi',longitudeText(a.muntha)],['Muntha in D-charts',a.munthaMode==='rasi'?'Repeat the Rasi Muntha sign':'Progress each natal varga Lagna by completed years'],['Munthesh',a.munthesh],['Varshesh',a.varshesh],['AL',SIGNS[m.arudhas.AL]],['UL',SIGNS[m.arudhas.UL]],['VL / Varnada',m.specials.Varnada!=null?longitudeText(m.specials.Varnada):'Unavailable'],['Maandi',m.upagrahas.Maandi!=null?longitudeText(m.upagrahas.Maandi):'Unavailable'],['Gulika',m.upagrahas.Gulika!=null?longitudeText(m.upagrahas.Gulika):'Unavailable'],['Vighati',m.specials.Vighati!=null?longitudeText(m.specials.Vighati):'Unavailable'],['Maraka lords',a.maraka.lords.join(', ')],['Badhaka',SIGNS[a.maraka.badhaka]+' · '+a.maraka.badhakaLord]
  ];}

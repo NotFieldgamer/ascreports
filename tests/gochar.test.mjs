@@ -38,5 +38,5 @@ test('comparison dates are truly independent and report sections retain the chos
 test('ingresses are sign-boundary crossings, sorted, and obey selected planets',()=>{
  const opts={...options,wall:'2026-01-01T00:00',tz:'UTC',group:'custom',selected:['Sun','Moon']},rows=G.findGocharIngresses(model,opts);
  assert.ok(rows.some(r=>r.planet==='Sun'));assert.ok(rows.some(r=>r.planet==='Moon'));let previous='';
- for(const row of rows){assert.ok(row.start>=previous);previous=row.start;assert.ok(['Sun','Moon'].includes(row.planet));const ms=+new Date(row.start);assert.equal(E.positions(new Date(ms-1000))[row.planet].sign,row.from);assert.equal(E.positions(new Date(ms+1000))[row.planet].sign,row.sign);}
+ for(const row of rows){assert.ok(row.start>=previous);previous=row.start;assert.ok(['Sun','Moon'].includes(row.planet));const ms=+new Date(row.start);assert.equal(E.positions(new Date(ms-1000),opts.ayanamsa,true,model.calculation.nodes)[row.planet].sign,row.from);assert.equal(E.positions(new Date(ms+1000),opts.ayanamsa,true,model.calculation.nodes)[row.planet].sign,row.sign);}
 });

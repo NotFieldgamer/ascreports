@@ -4,7 +4,7 @@ import * as Astronomy from 'astronomy-engine';
 globalThis.Astronomy=Astronomy;
 const E=await import('../web/engine.js'),S=await import('../web/strengths.js'),D=await import('../web/dashas.js'),A=await import('../web/annual.js'),C=await import('../web/chakra.js'),R=await import('../web/readings.js'),PDF=await import('../web/report.js');
 const profile={name:'Advanced fixture',date:'1992-08-15',time:'06:35',place:'Jaipur, India',lat:26.9124,lon:75.7873,tz:'Asia/Kolkata',gender:'male'};
-const m=E.createModel(profile),a=A.calculateAnnual(m,2030),sum=values=>values.reduce((x,y)=>x+y,0);
+const m=E.createModel(profile),a=A.calculateAnnual(m,2030,{mode:'sidereal'}),sum=values=>values.reduce((x,y)=>x+y,0);
 const near=(actual,expected,tolerance=.03)=>assert.ok(Math.abs(actual-expected)<tolerance,`${actual} differs from ${expected}`);
 function partition(parent){const children=E.subPeriods(parent);assert.ok(children.length);assert.equal(children[0].start,parent.start);assert.equal(children.at(-1).end,parent.end);children.forEach((p,i)=>{assert.ok(p.end>p.start);if(i)assert.equal(p.start,children[i-1].end);});return children;}
 
@@ -54,11 +54,11 @@ test('conditional dashas expose their condition without hiding comparison period
   const blank=E.createModel(profile,E.validateOverrides(E.sampleImport()));assert.ok(blank.dashas.narayana.length);assert.ok(blank.dashas.yogini.length);
 });
 test('solar returns converge for requested ancient, modern and distant years',()=>{
-  for(const year of [1,1600,2026,2030,2500,9998]){const r=A.solarReturn(m,year);assert.ok(r.errorDegrees<1e-5);const actual=E.norm(E.tropicalLongitude('Sun',new Date(r.instant))-E.ayanamsa(new Date(r.instant)));near(E.angleDiff(actual,m.planets.Sun.longitude),0,1e-5);}
+  for(const year of [1,1600,2026,2030,2500,9998]){const r=A.solarReturn(m,year,'sidereal');assert.ok(r.errorDegrees<1e-5);const actual=E.norm(E.tropicalLongitude('Sun',new Date(r.instant))-E.ayanamsa(new Date(r.instant)));near(E.angleDiff(actual,m.planets.Sun.longitude),0,1e-5);}
   near((a.end-a.start)/E.DAY,365.26,.1);assert.equal(new Date(a.start).getUTCFullYear(),2030);
 });
 test('annual relocation changes houses and strengths while preserving return instant',()=>{
-  const moved=A.calculateAnnual(m,2030,{place:'London',lat:51.5072,lon:-.1276,tz:'Europe/London'});
+  const moved=A.calculateAnnual(m,2030,{place:'London',lat:51.5072,lon:-.1276,tz:'Europe/London',mode:'sidereal'});
   assert.equal(moved.start,a.start);assert.notEqual(moved.model.planets.Ascendant.longitude,a.model.planets.Ascendant.longitude);assert.notEqual(moved.model.strengths.shadbala[0].dig,a.model.strengths.shadbala[0].dig);
   const tropical=A.calculateAnnual(m,2030,{mode:'tropical'});near(E.angleDiff(E.tropicalLongitude('Sun',new Date(tropical.start)),E.tropicalLongitude('Sun',m.birth)),0,1e-5);assert.notEqual(tropical.start,a.start);
 });

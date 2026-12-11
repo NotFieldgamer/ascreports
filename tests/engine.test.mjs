@@ -27,7 +27,7 @@ test('invalid dates, coordinates and zones cannot generate a chart',()=>{
 });
 test('astronomy returns all nine planets and sensitive ascendant',()=>{
  assert.equal(m.birth,'1992-08-15T01:05:00.000Z');
- assert.ok(Math.abs(m.planets.Sun.longitude-118.70582)<0.001);
+ assert.ok(Math.abs(E.createModel({...profile,calculation:{ayanamsa:'Lahiri'}}).planets.Sun.longitude-118.70582)<0.001);
  assert.equal(m.planets.Ascendant.sign,4);assert.equal(m.planets.Moon.nakshatraName,'Shatabhisha');
  assert.ok(Math.abs(E.norm(m.planets.Rahu.longitude+180)-m.planets.Ketu.longitude)<1e-9);
  const moved=E.createModel({...profile,time:'12:35'});assert.notEqual(moved.planets.Ascendant.sign,m.planets.Ascendant.sign);

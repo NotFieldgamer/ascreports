@@ -1,4 +1,4 @@
-import {SIGNS,POINTS,PLANETS,ABBR,COLORS,norm,formatDate,signOf} from './engine.js';
+import {chartPlanetStatus,SIGNS,POINTS,PLANETS,ABBR,COLORS,norm,formatDate,signOf} from './engine.js';
 import {esc,chartSVG,NORTH_CENTERS,SOUTH_CELLS} from './ui.js';
 import {chakraSVG} from './chakra.js';
 import {reportBlocks,displayTable} from './report-layout.js';
@@ -32,14 +32,15 @@ function drawPDFChakra(doc,data,x,y,size){
   }
 }
 function drawPDFChart(doc,chart,x,y,size,style) {
+  doc.setFont('helvetica','normal');doc.setFontSize(5.5);doc.setTextColor(98,93,115);doc.text('R Retrograde  E Exalted  D Debilitated',x+size/2,y+size*.989,{align:'center'});
   const f=size/400,fontScale=Math.min(1,size/115),font=n=>doc.setFontSize(Math.max(6,n*fontScale)), line=(a,b,c,d)=>doc.line(x+a*f,y+b*f,x+c*f,y+d*f);
   doc.setDrawColor(181,170,207);doc.setLineWidth(.25);doc.setFont('helvetica','normal');
   if(style==='south') {
-    for(let s=0;s<12;s++){const [cx,cy]=SOUTH_CELLS[s],px=20+cx*90,py=20+cy*90;doc.rect(x+px*f,y+py*f,90*f,90*f);doc.setTextColor(125,112,148);font(8);doc.text(SIGNS[s].slice(0,3),x+(px+7)*f,y+(py+17)*f);const names=POINTS.filter(p=>chart.signs[p]===s),cols=names.length>6?3:2,rows=Math.ceil(names.length/cols),step=Math.min(18,48/Math.max(1,rows-1));names.forEach((p,j)=>{doc.setTextColor(...rgb(COLORS[p]));font(9);doc.text(ABBR[p],x+(px+(cols===3?17:25)+j%cols*(cols===3?28:38))*f,y+(py+35+Math.floor(j/cols)*step)*f,{align:'center'});});}
+    for(let s=0;s<12;s++){const [cx,cy]=SOUTH_CELLS[s],px=20+cx*90,py=20+cy*90;doc.rect(x+px*f,y+py*f,90*f,90*f);doc.setTextColor(125,112,148);font(8);doc.text(SIGNS[s].slice(0,3),x+(px+7)*f,y+(py+17)*f);const names=POINTS.filter(p=>chart.signs[p]===s),cols=names.length>6?3:2,rows=Math.ceil(names.length/cols),step=Math.min(18,48/Math.max(1,rows-1));names.forEach((p,j)=>{doc.setTextColor(...rgb(COLORS[p]));font(9);doc.text(ABBR[p]+chartPlanetStatus(chart,p).code,x+(px+(cols===3?17:25)+j%cols*(cols===3?28:38))*f,y+(py+35+Math.floor(j/cols)*step)*f,{align:'center'});});}
     doc.setTextColor(93,79,144);font(19);doc.text('D-'+chart.id,x+size/2,y+size/2,{align:'center'});
   }else{
     doc.rect(x+20*f,y+20*f,360*f,360*f);for(const l of [[200,20,380,200],[380,200,200,380],[200,380,20,200],[20,200,200,20],[20,20,380,380],[20,380,380,20]])line(...l);
-    NORTH_CENTERS.forEach(([cx,cy],i)=>{const s=norm(chart.signs.Ascendant+i,12),names=POINTS.filter(p=>chart.signs[p]===s),small=[1,2,4,5,7,8,10,11].includes(i),crowded=small&&names.length>6,cols=crowded?3:small?2:3;doc.setTextColor(145,132,168);font(8);doc.text(''+(s+1),x+cx*f,y+(cy-(crowded?30:small?14:27))*f,{align:'center'});const rows=Math.ceil(names.length/cols);names.forEach((p,j)=>{const row=Math.floor(j/cols),count=Math.min(cols,names.length-row*cols),col=j%cols;doc.setTextColor(...rgb(COLORS[p]));font(9.5);doc.text(ABBR[p],x+(cx-(count-1)*(crowded?11:14)+col*(crowded?22:28))*f,y+(cy+(crowded?1:5)+row*(crowded?14:18)-(rows-1)*6)*f,{align:'center'});});});
+    NORTH_CENTERS.forEach(([cx,cy],i)=>{const s=norm(chart.signs.Ascendant+i,12),names=POINTS.filter(p=>chart.signs[p]===s),small=[1,2,4,5,7,8,10,11].includes(i),crowded=small&&names.length>6,cols=crowded?3:small?2:3;doc.setTextColor(145,132,168);font(8);doc.text(''+(s+1),x+cx*f,y+(cy-(crowded?30:small?14:27))*f,{align:'center'});const rows=Math.ceil(names.length/cols);names.forEach((p,j)=>{const row=Math.floor(j/cols),count=Math.min(cols,names.length-row*cols),col=j%cols;doc.setTextColor(...rgb(COLORS[p]));font(9.5);doc.text(ABBR[p]+chartPlanetStatus(chart,p).code,x+(cx-(count-1)*(crowded?11:14)+col*(crowded?22:28))*f,y+(cy+(crowded?1:5)+row*(crowded?14:18)-(rows-1)*6)*f,{align:'center'});});});
   }
 }
 export async function createPDFDocument(model,sections,config,anchor){

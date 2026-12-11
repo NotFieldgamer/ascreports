@@ -11,7 +11,7 @@ export function placidusCusps(model){
     if(Math.abs(v)>1)return NaN;const semi=Math.acos(v)/rad;return angleDiff(ra,theta+base+factor*semi);
   };
   const solve=(base,factor,guess)=>{let x=guess;for(let i=0;i<70;i++){const y=residual(x,base,factor);if(!Number.isFinite(y))return null;if(Math.abs(y)<1e-8)return norm(x-aya);const derivative=angleDiff(residual(x+.005,base,factor),residual(x-.005,base,factor))/.01;if(Math.abs(derivative)<.05)return null;x-=Math.max(-20,Math.min(20,y/derivative));}return null;};
-  const natalAsc=ascendant(date,lat,lon,'KP'),mc=norm(midheaven(date,lon)+ayanamsa(date)-aya),cusps={1:natalAsc,10:mc,4:norm(mc+180),7:norm(natalAsc+180)};
+  const natalAsc=ascendant(date,lat,lon,'KP'),mc=norm(midheaven(date,lon,'KP')),cusps={1:natalAsc,10:mc,4:norm(mc+180),7:norm(natalAsc+180)};
   for(const [h,base,factor,seed]of [[11,0,1/3,theta+30],[12,0,2/3,theta+60],[2,60,2/3,theta+120],[3,120,1/3,theta+150]]){const result=solve(base,factor,seed);if(result==null)return [];cusps[h]=result;cusps[(h+5)%12+1]=norm(result+180);}
   const result=Array.from({length:12},(_,i)=>({house:i+1,longitude:cusps[i+1],...kpChain(cusps[i+1]),source:'Calculated · Placidus / KP approximation'}));
   if(result.some(c=>!Number.isFinite(c.longitude)))return [];

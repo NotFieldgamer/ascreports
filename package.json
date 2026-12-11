@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
     "@supabase/supabase-js": "2.120.0",
+    "astronomia": "4.3.1",
     "astronomy-engine": "2.1.19",
     "jspdf": "4.2.1",
     "jspdf-autotable": "5.0.9"

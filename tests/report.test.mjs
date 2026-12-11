@@ -23,7 +23,7 @@ test('packing and splitting long calendars retain every source row in order',()=
  assert.deepEqual(cards.flatMap(s=>s.rows||[]),sections.flatMap(s=>s.rows||[]));
  const sudarshana=cards.filter(s=>s.id.startsWith('dasha-sudarshana'));assert.ok(sudarshana.length>1);assert.equal(sudarshana.reduce((n,s)=>n+s.rows.length,0),sections.find(s=>s.id==='dasha-sudarshana').rows.length);
  const table=L.displayTable(sections.find(s=>s.id==='chart-1')),placements=Object.fromEntries(table.rows.flatMap(row=>[[row[0],row[1]],[row[2],row[3]]]));
- assert.deepEqual(placements,Object.fromEntries(E.POINTS.map(p=>[p,E.SIGNS[model.vargas[1].signs[p]]])));
+ assert.deepEqual(placements,Object.fromEntries(E.POINTS.map(p=>[p,E.chartPlacementText(model.vargas[1],p)])));
 });
 test('the full PDF uses compact pages, preserves all tables, and keeps cards within their page',async()=>{
  const tables=[];
@@ -35,6 +35,6 @@ test('printable HTML uses the same packed data sections without a dedicated cove
  const html=PDF.reportHTML(model,sections,config,'2026-12-10');assert.ok(html.includes('chart-grid'));assert.ok(html.includes('periods-grid'));assert.ok(!html.includes('header{break-after:page}'));assert.ok(html.includes('Vighati'));assert.ok(html.includes('Sarvatobhadra Chakra</title>'));assert.ok(!html.includes('Final client summary'));
 });
 test('a crowded South Indian chart keeps all ten point labels within their sign cell',()=>{
- const chart={id:2,signs:Object.fromEntries(E.POINTS.map(p=>[p,3]))},svg=UI.chartSVG(chart,{style:'south'}),labels=[...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]+)<\/text>/g)].filter(m=>Object.values(E.ABBR).includes(m[3]));
+ const chart={id:2,signs:Object.fromEntries(E.POINTS.map(p=>[p,3]))},svg=UI.chartSVG(chart,{style:'south'}),labels=[...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]+)(?:<tspan[^>]*>[^<]*<\/tspan>)?<\/text>/g)].filter(m=>Object.values(E.ABBR).includes(m[3]));
  assert.equal(labels.length,10);for(const [,x,y]of labels){assert.ok(+x>290&&+x<380);assert.ok(+y>110&&+y<200);}
 });

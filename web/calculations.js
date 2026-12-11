@@ -1,0 +1,24 @@
+// The recipe is saved with each person and reused by natal, annual and point calculations.
+export const DEFAULT_CALCULATION=Object.freeze({ayanamsa:'Spica',nodes:'true',d24:'revised',d60:'aries-reverse',sunrise:'centre',specialSun:'instant',arudhas:'longitude',arudhaNodes:'stronger'});
+export const CALCULATION_CHOICES={
+  ayanamsa:[['Spica','Spica anchored · ecliptic of date'],['Lahiri','Lahiri · polynomial approximation'],['KP','KP · polynomial approximation']],
+  nodes:[['true','True · osculating lunar nodes'],['mean','Mean lunar nodes']],
+  d24:[['revised','D-24 Rev · reverse even signs'],['traditional','D-24 · forward in all signs']],
+  d60:[['aries-reverse','D-60 RvAr · Aries, reverse even signs'],['sign','D-60 · from natal sign'],['aries','D-60 · from Aries'],['sign-reverse','D-60 · natal sign, reverse even signs']],
+  sunrise:[['centre','Sun centre · geometric horizon'],['upper-limb','Upper limb · standard refraction']],
+  specialSun:[['instant','Special lagnas · Sun at chart instant'],['sunrise','Special lagnas · Sun at sunrise']],
+  arudhas:[['longitude','Longitude-based · map padas into vargas'],['sign','Sign-based · seven classical lords']],
+  arudhaNodes:[['stronger','Longitude padas · stronger nodal co-lord'],['classical','Longitude padas · classical lord only']]
+};
+export function calculationSettings(input={}){
+  if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Calculation settings must be an object.');
+  const result={...DEFAULT_CALCULATION};
+  for(const [key,value]of Object.entries(input)){
+    if(!CALCULATION_CHOICES[key]?.some(([id])=>id===value))throw new Error('Unsupported calculation setting: '+key);
+    result[key]=value;
+  }
+  return result;
+}
+export function calculationLabel(key,value){return CALCULATION_CHOICES[key]?.find(([id])=>id===value)?.[1]||String(value);}
+export function calculationRows(input){const settings=calculationSettings(input);return Object.entries(settings).map(([key,value])=>[({ayanamsa:'Ayanamsa',nodes:'Nodes',d24:'D-24',d60:'D-60',sunrise:'Sunrise / sunset',specialSun:'Special-lagna solar base',arudhas:'Arudha method',arudhaNodes:'Arudha co-lords'})[key],calculationLabel(key,value)]);}
+export const CALCULATION_PRECISION='Full VSOP87 apparent solar longitude, Astronomia Delta-T data and Astronomy Engine planetary positions; Spica uses proper motion and the true ecliptic of date. JHora True Lahiri uses a different reference-plane convention. Differences of arcseconds and seconds or more in return times can remain; a solver residual is not an external accuracy measure. For exact comparison, use identical birth seconds, coordinates, return location and a reference UTC return time.';

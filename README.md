@@ -26,7 +26,7 @@ Local data is not silently uploaded after login. To transfer from the earlier ap
 - Choose a date/time from years 1–9998, timezone and optional UTC offset for repeated/historical local times.
 - Read from natal Lagna, Moon, Sun, AL, UL, AK, AmK or Ghatika Lagna.
 - All planets, slow planets, nodes, classical planets, faster planets or a custom selection.
-- Lahiri/KP ayanamsa and classical graha/Jaimini rasi aspects.
+- Spica, approximate Lahiri/KP ayanamsas and classical graha/Jaimini rasi aspects.
 - Natal overlay, Rasi sky chart, natal divisional matrix, nakshatras/padas/star/sub-lords, Tara count, SAV/BAV support, Jaimini contacts and comparison dates.
 - One- to 24-month ingress calendars, plus previous/next-day and now controls.
 - PDF, HTML and JSON gochar exports, plus an optional selected-gochar widget in the full report.
@@ -38,6 +38,8 @@ Transit planets remain in Rasi; divisional rows remain natal, as required by the
 Reports focus on calculation data: all 18 vargas, 32 natal plus 4 annual dasha systems, strengths, SAV/BAV, KP, lagnas/upagrahas, Jaimini and annual Sahams/Sarvatobhadra. System pages and report sections contain reference tables rather than generated predictions. Automatic summaries, year-by-year readings, near-term interpretation prose and synthesis sections are excluded, including from older saved report settings.
 
 PDF and printable HTML use a compact header, several charts per page, separately labeled dasha calendars in two columns, and flowing tables with repeating headers. Long calendars continue with every row and precise UTC timestamp retained. Select annual years individually or in ranges; page count grows with the data selected. No page cap silently truncates a chart, year or table. Optional notes are included only when you enter text. A full one-year regression fixture with 37 chart diagrams and 1,587 source table rows decreased from 188 PDF pages to 59.
+
+Charts and tables show R (retrograde), E (exalted) and D (debilitated), including annual charts and PDF/SVG/HTML exports. Dignity is evaluated in each varga; motion belongs to that chart’s instant. Per-person calculation settings cover nodes, ayanamsa, D24/D60 variants, sunrise, the special-lagna Sun and arudhas. Annual timing defaults to an exact tropical return, and accepts a year-specific verified UTC return without changing other years.
 
 See [CALCULATIONS.md](CALCULATIONS.md) for calculation variants, source priority, accuracy boundaries and references. JHora/practitioner imports remain authoritative. Direct PDF uses a Latin font; Unicode HTML supports Print / Save PDF for other scripts.
 

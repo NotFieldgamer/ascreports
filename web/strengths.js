@@ -47,7 +47,7 @@ export function aspectVirupas(from,to,planet){
 function motionStrength(p,model,ayana,paksha){
   if(p==='Sun')return {value:ayana,motion:'Ayana equivalent'};
   if(p==='Moon')return {value:paksha,motion:'Paksha equivalent'};
-  const obj=model.planets[p],speed=obj.speed,ratio=speed/AVERAGE_SPEED[p],past=signOf(norm(tropicalLongitude(p,new Date(+new Date(model.birth)-DAY))-ayanamsa(model.birth)));
+  const obj=model.planets[p],speed=obj.speed,ratio=speed/AVERAGE_SPEED[p],past=signOf(norm(tropicalLongitude(p,new Date(+new Date(model.birth)-DAY),model.calculation.nodes)-ayanamsa(new Date(+new Date(model.birth)-DAY),model.calculation.ayanamsa)));
   if(speed<0)return {value:obj.sign!==past?30:60,motion:obj.sign!==past?'Anuvakra':'Vakra'};
   if(ratio<.1)return {value:15,motion:'Vikala'};
   if(ratio<.5)return {value:15,motion:'Mandatara'};
@@ -62,7 +62,7 @@ export function calculateAshtakavarga(model){
   return {sav,bav,prastara,totals:Object.fromEntries(SEVEN.map(p=>[p,bav[p].reduce((a,b)=>a+b,0)])),source:'Calculated · classical unreduced BAV / SAV',method:'Seven BAVs, each from eight contributors including Lagna. SAV sums the seven planet BAVs; no Lagna BAV is added.'};
 }
 export function calculateStrengths(model){
-  const c=model.vargas[1].signs,p=model.planets,solar=model.points.solar,mc=midheaven(model.birth,+model.profile.lon),asc=p.Ascendant.longitude;
+  const c=model.vargas[1].signs,p=model.planets,solar=model.points.solar,mc=midheaven(model.birth,+model.profile.lon,model.calculation.ayanamsa),asc=p.Ascendant.longitude;
   const moonPhase=norm(p.Moon.longitude-p.Sun.longitude),phaseStrength=Math.abs(angleDiff(p.Moon.longitude,p.Sun.longitude))/3,mercuryMalefic=['Sun','Mars','Saturn','Rahu','Ketu'].some(n=>c[n]===c.Mercury),benefic=n=>['Jupiter','Venus'].includes(n)||(n==='Moon'&&moonPhase<180)||(n==='Mercury'&&!mercuryMalefic);
   const local=localParts(model.birth,model.profile.tz),dayNames=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
   const yearLord=dayNames[utcDate(local.year).getUTCDay()],monthLord=dayNames[utcDate(local.year,local.month-1,1).getUTCDay()];
