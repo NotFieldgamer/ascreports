@@ -1,10 +1,12 @@
 // The recipe is saved with each person and reused by natal, annual and point calculations.
-export const DEFAULT_CALCULATION=Object.freeze({ayanamsa:'Spica',positionMode:'true',dashaYear:'true-tropical',nodes:'true',d24:'revised',d60:'aries-reverse',sunrise:'centre',specialSun:'instant',arudhas:'longitude',arudhaNodes:'stronger'});
+export const DEFAULT_CALCULATION=Object.freeze({ayanamsa:'Spica',positionMode:'true',dashaYear:'true-tropical',nodes:'true',d2:'us',d3:'us',d24:'revised',d60:'aries-reverse',sunrise:'centre',specialSun:'instant',arudhas:'longitude',arudhaNodes:'stronger'});
 export const CALCULATION_CHOICES={
   ayanamsa:[['Spica','True Chitrapaksha · Spica'],['Lahiri','Traditional Lahiri'],['KP','Krishnamurti']],
   positionMode:[['true','True geometric positions · JHora recipe'],['apparent','Apparent positions']],
   dashaYear:[['true-tropical','True tropical solar years'],['mean-tropical','Mean tropical years - 365.24219 days']],
   nodes:[['true','True · osculating lunar nodes'],['mean','Mean lunar nodes']],
+  d2:[['us','D-2 · Uma Shambhu'],['traditional','D-2 · Cancer / Leo']],
+  d3:[['us','D-3 · Uma Shambhu'],['traditional','D-3 · Parashari trines']],
   d24:[['revised','D-24 Rev · reverse even signs'],['traditional','D-24 · forward in all signs']],
   d60:[['aries-reverse','D-60 RvAr · Aries, reverse even signs'],['sign','D-60 · from natal sign'],['aries','D-60 · from Aries'],['sign-reverse','D-60 · natal sign, reverse even signs']],
   sunrise:[['centre','Sun centre · geometric horizon'],['upper-limb','Upper limb · standard refraction']],
@@ -22,5 +24,5 @@ export function calculationSettings(input={}){
   return result;
 }
 export function calculationLabel(key,value){return CALCULATION_CHOICES[key]?.find(([id])=>id===value)?.[1]||String(value);}
-export function calculationRows(input){const settings=calculationSettings(input);return Object.entries(settings).map(([key,value])=>[({ayanamsa:'Ayanamsa',positionMode:'Planetary positions',dashaYear:'Dasha year',nodes:'Nodes',d24:'D-24',d60:'D-60',sunrise:'Sunrise / sunset',specialSun:'Special-lagna solar base',arudhas:'Arudha method',arudhaNodes:'Arudha co-lords'})[key],calculationLabel(key,value)]);}
+export function calculationRows(input){const settings=calculationSettings(input);return Object.entries(settings).map(([key,value])=>[({ayanamsa:'Ayanamsa',positionMode:'Planetary positions',dashaYear:'Dasha year',nodes:'Nodes',d2:'D-2',d3:'D-3',d24:'D-24',d60:'D-60',sunrise:'Sunrise / sunset',specialSun:'Special-lagna solar base',arudhas:'Arudha method',arudhaNodes:'Arudha co-lords'})[key],calculationLabel(key,value)]);}
 export const CALCULATION_PRECISION='Swiss Ephemeris 2.02.01 with JPL DE431 data and its original Delta-T model. True geometric positions and true nodes are the default. Sidereal planets use the mean equinox and the original Spica catalogue; tropical solar returns retain nutation. Missing ephemeris data raises an error instead of using Moshier. Astronomy parity and astrological method parity are separate: dasha, strength and point methods still require independent JHora comparisons.';

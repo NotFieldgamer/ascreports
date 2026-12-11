@@ -29,7 +29,7 @@ export function solarContext(instant,profile){
   if(!previousRise||!nextRise||!previousSet||!nextSet)return {available:false,reason:'Sunrise / sunset is absent within two days at this latitude; time-derived points require a supplied convention.'};
   const isDay=+previousRise>+previousSet,start=isDay?previousRise:previousSet,end=isDay?nextSet:nextRise;
   const dayLord=WEEK[weekday(previousRise,profile.tz)],elapsed=(+date-+previousRise)/60000;
-  const fraction=Math.min(1,Math.max(0,(+date-+start)/(+end-+start))),horaNumber=(isDay?0:12)+Math.min(11,Math.floor(fraction*12));
+  const fraction=Math.min(1,Math.max(0,(+date-+start)/(+end-+start))),horaNumber=Math.max(0,Math.floor(elapsed/60));
   const horaLord=HORA[norm(HORA.indexOf(dayLord)+horaNumber,7)];
   return {available:true,isDay,previousRise:+previousRise,nextRise:+nextRise,previousSet:+previousSet,nextSet:+nextSet,start:+start,end:+end,elapsedMinutes:elapsed,fraction,dayLord,weekday:WEEK.indexOf(dayLord),horaLord,horaNumber:horaNumber+1,dayHours:(isDay?+nextSet-+previousRise:+previousSet-+previousRise)/3600000};
 }

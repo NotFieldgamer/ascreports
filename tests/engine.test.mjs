@@ -34,7 +34,7 @@ test('astronomy returns all nine planets and sensitive ascendant',()=>{
 });
 test('varga boundary rules are explicit and bounded',()=>{
  assert.equal(E.vargaSign(0,9),0);assert.equal(E.vargaSign(10,9),3);assert.equal(E.vargaSign(30,9),9);
- assert.equal(E.vargaSign(14.99,2),4);assert.equal(E.vargaSign(15,2),3);assert.equal(E.vargaSign(30,2),3);
+ assert.equal(E.vargaSign(14.99,2,{d2:'traditional'}),4);assert.equal(E.vargaSign(15,2,{d2:'traditional'}),3);assert.equal(E.vargaSign(30,2),3);
  assert.equal(E.vargaSign(4.99,30),0);assert.equal(E.vargaSign(5,30),10);assert.equal(E.vargaSign(10,30),8);assert.equal(E.vargaSign(35,30),5);
  for(const v of E.VARGAS)for(let l=0;l<360;l+=.37){const s=E.vargaSign(l,v.id);assert.ok(Number.isInteger(s)&&s>=0&&s<12);}
  assert.deepEqual(E.VARGAS.filter(v=>v.higher).map(v=>v.id),[40,45,60]);

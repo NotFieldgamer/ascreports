@@ -133,8 +133,8 @@ export function positions(date,mode='Spica',withSpeed=true,nodes='true',position
 export function vargaSign(longitude,n,settings={}) {
   const s=signOf(longitude), d=norm(longitude,30), p=Math.min(n-1,Math.floor(d*n/30)), odd=s%2===0, modality=s%3;
   if(n===1) return s;
-  if(n===2) return odd?(d<15?4:3):(d<15?3:4);
-  if(n===3) return norm(s+p*4,12);
+  if(n===2) return settings.d2==='traditional'?(odd?(d<15?4:3):(d<15?3:4)):norm(s*2+(odd?p:1-p),12);
+  if(n===3) return settings.d3==='traditional'?norm(s+p*4,12):norm(s*3+(odd?p:2-p),12);
   if(n===4) return norm(s+p*3,12);
   if(n===6) return norm((odd?0:6)+p,12);
   if(n===7) return norm(s+(odd?0:6)+p,12);

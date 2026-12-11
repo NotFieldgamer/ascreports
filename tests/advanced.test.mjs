@@ -13,7 +13,7 @@ test('all six Shadbala components and subcomponents add up in virupas',()=>{
   for(const r of m.strengths.shadbala){
     near(r.sthana,sum(['uccha','saptavargaja','ojayugma','kendradi','drekkana'].map(k=>r[k])));
     near(r.kala,sum(['nathonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana','yuddha'].map(k=>r[k])));
-    near(r.total,sum(['sthana','dig','kala','cheshta','naisargika','drik'].map(k=>r[k])));
+    near(r.total,sum(['sthana','dig','kala','naisargika','drik'].map(k=>r[k]))+(r.cheshtaIncluded?r.cheshta:0));
     near(r.rupas,r.total/60,.006);near(r.ratio,r.rupas/r.minimum,.006);
   }
 });
@@ -23,9 +23,9 @@ test('Uccha, Ishta/Kashta, natural strength and weighted divisional bounds',()=>
   for(const row of m.strengths.ishtaKashta){near(row.ishta,Math.sqrt(row.uccha*Math.min(60,row.cheshta)));near(row.kashta,Math.sqrt((60-row.uccha)*(60-Math.min(60,row.cheshta))));}
   for(const row of m.strengths.vimsopaka)for(const field of ['shadvarga','saptavarga','dasavarga','shodasavarga'])assert.ok(row[field]>=0&&row[field]<=20);
 });
-test('Moon Paksha strength is continuous around the full Moon and zero at new Moon',()=>{
+test('JHora lunar Paksha uses the larger phase share and remains continuous',()=>{
   const make=lon=>E.createModel(profile,{longitudes:{Sun:0,Moon:lon}}).strengths.shadbala.find(r=>r.name==='Moon').paksha;
-  near(make(0),0,.001);near(make(180),120,.001);near(make(179.9),make(180.1),.001);
+  near(make(0),120,.001);near(make(90),60,.001);near(make(180),120,.001);near(make(179.9),make(180.1),.001);
 });
 test('classical BAV totals and the SAV 337 invariant survive chart relocation',()=>{
   const expected={Sun:48,Moon:49,Mars:39,Mercury:54,Jupiter:56,Venus:52,Saturn:39};
