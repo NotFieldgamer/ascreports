@@ -13,7 +13,7 @@ for(const item of f.cases)test('JHora bala components across '+item.date,()=>{
  }
  for(let i=0;i<7;i++){
   assert.ok(Math.abs(m.strengths.shadbala[i].cheshta-item.pending.cheshta[i])<=.051,f.planetOrder[i]+' classical Cheshta');
-  if(!(item.date==='1992-08-15'&&i===6)&&!(item.date==='2012-02-17'&&i===5))assert.ok(Math.abs(m.strengths.shadbala[i].saptavargaja-item.pending.saptavargaja[i])<=.011,f.planetOrder[i]+' Saptavargaja');
+  assert.ok(Math.abs(m.strengths.shadbala[i].saptavargaja-item.pending.saptavargaja[i])<=.011,f.planetOrder[i]+' Saptavargaja');
  }
  for(const row of m.strengths.shadbala){
   assert.equal(row.cheshtaIncluded,!['Sun','Moon'].includes(row.name));

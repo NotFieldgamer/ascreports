@@ -45,10 +45,10 @@ export const DASHA_CATALOG=[
  ['naisargika','Naisargika','other','Natural planetary age cycle: Moon 1, Mars 2, Mercury 9, Venus 20, Jupiter 18, Sun 20, Saturn 50 years.'],
  ['karaka','Karaka','other','Eight chara-karaka order; years equal completed houses from Lagna; zero-year signs skipped.'],
  ['sudarshana','Sudarshana Chakra','other','Three parallel annual house cycles from Lagna, Moon and Sun; Lagna cycle is shown in the timeline.'],
- ['mudda','Mudda Vimshottari','annual','Birth nakshatra number + completed years - 2, remainder 1 = Sun. Full 120-part proportions scaled to the actual return year.'],
+ ['mudda','Mudda Vimshottari','annual','Vimshottari compressed to 120 parts of a solar year, retaining the initial nakshatra balance. Uses the saved annual-Moon or progressed-natal basis.'],
  ['patyayini','Patyayini','annual','Annual periods from differences between ordered within-sign longitudes of seven planets and Lagna.'],
- ['varsha_narayana','Varsha Narayana','annual','Annual Muntha seed and Narayana sign weights scaled to the solar-return year.'],
- ['varsha_yogini','Varsha Yogini','annual','Birth nakshatra progressed by completed years; eight Yogini weights scaled to the actual return interval.']
+ ['varsha_narayana','Varsha Narayana','annual','Narayana sign years compressed by 120, using the saved annual-Lagna or progressed-natal Muntha basis.'],
+ ['varsha_yogini','Varsha Yogini','annual','Eight Yogini periods compressed by 36 with the initial nakshatra balance; uses the saved annual-Moon or progressed-natal basis.']
 ].map(([id,name,category,method])=>({id,name,category,method}));
 
 function weightsObject(order,years){return Object.fromEntries(order.map((p,i)=>[p,years[i]]));}
@@ -89,7 +89,10 @@ export function dashaSignLord(model,sign,coLords=true){
 }
 export function signYears(model,sign,coLords=true){
   const lord=dashaSignLord(model,sign,coLords),position=model.vargas[1].signs[lord];let years=norm((position-sign)*(ODD_FOOT.includes(sign)?1:-1),12)||12;
-  if(dignity(lord,position)==='Exalted')years++;else if(dignity(lord,position)==='Debilitated')years--;
+  // The installed JHora recipe has NodalExaltationParasara enabled. This
+  // rasi-dasha adjustment does not assign a universal node dignity to charts.
+  const nodeExalt={Rahu:1,Ketu:7},nodeDebil={Rahu:7,Ketu:1};
+  if(dignity(lord,position)==='Exalted'||nodeExalt[lord]===position)years++;else if(dignity(lord,position)==='Debilitated'||nodeDebil[lord]===position)years--;
   return Math.max(1,years);
 }
 export function narayanaOrder(model,seed){
@@ -164,18 +167,27 @@ export function calculateDashas(model){
 }
 export function systemEligibility(model,id){const aliases={shodashottari:'Shodashottari',dwadashottari:'Dwadashottari',panchottari:'Panchottari',shatabdika:'Shatabdika',chaturashiti:'Chaturashiti',dwisaptati:'Dwisaptati',shashtihayani:'Shashtihayani',shattrimsat:'Shat-trimsat',ashtottari:'Ashtottari'},rule=model.conditionals.find(c=>c.name===aliases[id]);return rule?{conditional:true,applicable:rule.applicable,reason:rule.test}:{conditional:false,applicable:true,reason:'General-purpose / explicitly selected comparison system.'};}
 export function annualDashas(natal,annual,start,end,year){
-  const span=end-start,age=year-Number(natal.profile.date.slice(0,4)),nak=nakshatra(natal.planets.Moon.longitude),out={};
-  const scale=(id,order,weights,index=0)=>{let time=start;const ordered=rotate(order,norm(index,order.length)).filter(p=>weights[p]>0),sum=ordered.reduce((s,p)=>s+weights[p],0);return ordered.map((lord,i)=>{const finish=i===ordered.length-1?end:Math.round(time+span*weights[lord]/sum),row={lord,start:time,end:finish,system:id,order,weights,source:'Calculated · annual '+id,years:(finish-time)/YEAR};time=finish;return row;});};
-  out.mudda=scale('mudda',DASHA_ORDER,DASHA_YEARS,norm(nak.index+age,9));
+  const span=end-start,age=year-Number(natal.profile.date.slice(0,4)),progressed=annual.calculation.annualDashaSeed==='progressed-natal',nak=nakshatra((progressed?natal:annual).planets.Moon.longitude),out={};
+  // Preserve complete parent periods on both sides of the return interval.
+  // Truncating the first parent would restart its AD/PD proportions at the return.
+  const scale=(id,order,weights,index=0,fraction=0,denominator=Object.values(weights).reduce((a,b)=>a+b,0),complement=false)=>{
+    const ordered=rotate(order,norm(index,order.length)).filter(p=>weights[p]>0);let elapsed=-fraction*weights[ordered[0]]/denominator;const rows=[];
+    for(let i=0;i<ordered.length*3&&elapsed<1-1e-12;i++){
+      const lord=ordered[i%ordered.length],cycle=Math.floor(i/ordered.length),periodWeights=complement&&cycle%2?Object.fromEntries(Object.entries(weights).map(([p,w])=>[p,Math.max(0,12-w)])):weights,duration=periodWeights[lord]/denominator,finish=elapsed+duration;
+      if(duration>0)rows.push({lord,start:Math.round(start+span*elapsed),end:Math.round(start+span*finish),system:id,order,weights:periodWeights,source:'Calculated · annual '+id,years:duration,cycle:cycle+1,annualBasis:progressed&&id!=='patyayini'?'Progressed natal':'Annual chart'});elapsed=finish;
+    }return rows;
+  };
+  out.mudda=scale('mudda',DASHA_ORDER,DASHA_YEARS,norm(nak.index+(progressed?age:0),9),nak.fraction,120);
   const names=[...PLANETS.slice(0,7),'Ascendant'].sort((a,b)=>annual.planets[a].degree-annual.planets[b].degree),weights={};let previous=0;for(const n of names){weights[n]=Math.max(0,annual.planets[n].degree-previous);previous=annual.planets[n].degree;}if(Object.values(weights).reduce((a,b)=>a+b,0)===0)names.forEach(n=>weights[n]=1);
   out.patyayini=scale('patyayini',names,weights);
-  const muntha=norm(natal.vargas[1].signs.Ascendant+age,12),nrOrder=narayanaOrder(annual,muntha).map(s=>SIGNS[s]),nw=Object.fromEntries(nrOrder.map(n=>[n,signYears(annual,SIGNS.indexOf(n))]));out.varsha_narayana=scale('varsha_narayana',nrOrder,nw);out.varsha_narayana.forEach(p=>{p.subOrder=nrOrder;p.subWeights=Object.fromEntries(nrOrder.map(n=>[n,1]));});
-  out.varsha_yogini=scale('varsha_yogini',YOGINI_ORDER,weightsObject(YOGINI_ORDER,[1,2,3,4,5,6,7,8]),norm(nak.index+age+3,8));
+  const muntha=norm(natal.vargas[1].signs.Ascendant+age,12),lagna=progressed?muntha:annual.vargas[1].signs.Ascendant,seed=strongerSign(annual,lagna,norm(lagna+6,12)),nrOrder=narayanaOrder(annual,seed).map(s=>SIGNS[s]),nw=Object.fromEntries(nrOrder.map(n=>[n,signYears(annual,SIGNS.indexOf(n))]));out.varsha_narayana=scale('varsha_narayana',nrOrder,nw,0,0,120,true);
+  for(const period of out.varsha_narayana){const sign=SIGNS.indexOf(period.lord),c=annual.vargas[1].signs,a=c[dashaSignLord(annual,sign)],b=c[dashaSignLord(annual,norm(sign+6,12))],subSeed=strongerSign(annual,a,b),direction=(subSeed%2===0||c.Saturn===subSeed?1:-1)*(c.Ketu===subSeed?-1:1);period.subOrder=Array.from({length:12},(_,i)=>SIGNS[norm(subSeed+i*direction,12)]);period.subWeights=Object.fromEntries(nrOrder.map(n=>[n,1]));}
+  out.varsha_yogini=scale('varsha_yogini',YOGINI_ORDER,weightsObject(YOGINI_ORDER,[1,2,3,4,5,6,7,8]),norm(nak.index+(progressed?age:0)+3,8),nak.fraction,36);
   if(annual.calculation.dashaYear==='true-tropical'){
     const clock=solarClock(annual),years=1+angleDiff(tropicalLongitude('Sun',end,clock.nodes,clock.positionMode),clock.sun)/360;
     for(const id of Object.keys(out)){
       const nominal=out[id].map(p=>({...p,start:clock.anchor+(p.start-start)/span*years*YEAR,end:clock.anchor+(p.end-start)/span*years*YEAR}));
-      out[id]=clockPeriods(nominal,clock);out[id][0].start=start;out[id].at(-1).end=end;
+      out[id]=clockPeriods(nominal,clock);
     }
   }
   return out;

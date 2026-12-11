@@ -69,10 +69,10 @@ test('annual points, arudhas, vargas, Sahams and strengths belong to the annual 
   assert.notEqual(a.model.upagrahas.Maandi,m.upagrahas.Maandi);assert.notEqual(a.model.strengths.shadbala[0].rupas,m.strengths.shadbala[0].rupas);
   assert.equal(a.model.points.vargaPoints[1].arudhas.AL,a.model.arudhas.AL);assert.ok(a.maraka.lords.length);assert.equal(a.model.pachakadi.length,28);
 });
-test('each annual dasha and its subdivisions exactly cover its return interval',()=>{
+test('annual dashas cover the return interval and retain full balanced parents for subdivisions',()=>{
   assert.equal(Object.keys(a.dashas).length,4);
-  for(const periods of Object.values(a.dashas)){assert.equal(periods[0].start,a.start);assert.equal(periods.at(-1).end,a.end);periods.forEach((p,i)=>{assert.ok(p.end>p.start);if(i)assert.equal(p.start,periods[i-1].end);partition(p);});}
-  const rohini=E.createModel({...profile,date:'1977-08-15'},{longitudes:{Moon:45}}),annual=A.calculateAnnual(rohini,2026);assert.equal(annual.dashas.mudda[0].lord,'Saturn');
+  for(const periods of Object.values(a.dashas)){assert.ok(periods[0].start<=a.start);assert.ok(periods.at(-1).end>=a.end-2);periods.forEach((p,i)=>{assert.ok(p.end>p.start);if(i)assert.equal(p.start,periods[i-1].end);partition(p);});}
+  const rohini=E.createModel({...profile,date:'1977-08-15',calculation:{annualDashaSeed:'progressed-natal'}},{longitudes:{Moon:45}}),annual=A.calculateAnnual(rohini,2026);assert.equal(annual.dashas.mudda[0].lord,'Saturn');
 });
 test('annual year entry supports ranges, deduplication, validation and supplied values',()=>{
   assert.deepEqual(A.parseAnnualYears('2032, 2026; 2030-2032'),[2026,2030,2031,2032]);assert.throws(()=>A.parseAnnualYears('year 2026'));assert.throws(()=>A.parseAnnualYears('0'));assert.throws(()=>A.parseAnnualYears('9999'));assert.throws(()=>A.parseAnnualYears('1900-2200'));

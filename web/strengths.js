@@ -41,6 +41,14 @@ export function balaCalendarLords(instant,tz){
   return {year:SEVEN[norm(Math.floor(days/360)*3+3,7)],month:SEVEN[norm(Math.floor(days/30)*2+3,7)]};
 }
 export function naturalRelation(planet,lord){return planet===lord?2:FRIENDS[planet]?.includes(lord)?1:ENEMIES[planet]?.includes(lord)?-1:0;}
+// JHora's Panchavargiya table uses the two fixed Tajaka camps, with half
+// strength in a friend's division and one quarter in an enemy's division.
+// This relationship is independent of Parashari and positional friendships.
+export function tajakaDignityRelation(planet,lord){
+  if(planet===lord)return 'Own';
+  const camp=p=>['Sun','Moon','Mars','Jupiter'].includes(p);
+  return camp(planet)===camp(lord)?'Friend':'Enemy';
+}
 export function compoundRelation(planet,lord,chart){if(planet===lord)return 3;const temporary=[2,3,4,10,11,12].includes(houseFrom(chart[lord],chart[planet]))?1:-1;return naturalRelation(planet,lord)+temporary;}
 function dignityScore(p,s,chart,system='sapta',division=1){
   if(system==='sapta'&&division===1&&s===MOOLA[p])return 45;
@@ -125,12 +133,12 @@ export function calculateStrengths(model){
   const vimsopaka=SEVEN.map(name=>{const row={name};for(const [group,weights]of Object.entries(VIM_WEIGHTS))row[group]=round(Object.entries(weights).reduce((sum,[n,w])=>sum+dignityScore(name,model.vargas[n].signs[name],model.vargas[n].signs,'vim',+n)*w/20,0));return {...row,source:'Calculated · 20-point weighted dignity'};});
   const bhava=SIGNS.map((_,i)=>{const s=norm(c.Ascendant+i,12),lord=LORDS[s],lordBala=shadbala.find(r=>r.name===lord).total,mid=norm(asc+i*30),drishti=SEVEN.reduce((sum,n)=>sum+(benefic(n)?1:-1)*aspectVirupas(p[n].longitude,mid,n),0);const directionalTarget=[2,5,6,10].includes(s)?asc:[0,1,4,8,9].includes(s)?mc:s===3||s===11?norm(mc+180):norm(asc+180),dig=60-Math.abs(angleDiff(mid,directionalTarget))/3;return {name:'House '+(i+1),sign:SIGNS[s],lord,adhipathi:lordBala,dig:round(dig),drishti:round(drishti),total:lordBala==null?null:round(lordBala+dig+drishti),source:'Calculated · equal bhava centres'};});
   const pancha=SEVEN.map(name=>{
-    const pl=p[name],relation=n=>naturalRelation(name,LORDS[model.vargas[n].signs[name]]),score=(n,max)=>LORDS[model.vargas[n].signs[name]]===name?max:relation(n)>0?max*.75:relation(n)===0?max*.5:max*.25;
-    const lord=SEVEN[HADDA[c[name]].find(([,end])=>pl.degree<end)[0]],hadda=lord===name?15:naturalRelation(name,lord)>0?7.5:3.75,kshetra=score(1,30),drekkana=score(3,10),navamsa=score(9,5),uccha=Math.abs(angleDiff(pl.longitude,norm(EXALT[name]+180)))/9;
+    const pl=p[name],portion=(lord,max)=>max*({Own:1,Friend:.5,Enemy:.25}[tajakaDignityRelation(name,lord)]),score=(n,max)=>portion(LORDS[model.vargas[n].signs[name]],max);
+    const lord=SEVEN[HADDA[c[name]].find(([,end])=>pl.degree<end)[0]],hadda=portion(lord,15),kshetra=score(1,30),drekkana=score(3,10),navamsa=score(9,5),uccha=Math.abs(angleDiff(pl.longitude,norm(EXALT[name]+180)))/9;
     return {name,kshetra:round(kshetra),uccha:round(uccha),hadda:round(hadda),drekkana:round(drekkana),navamsa:round(navamsa),score:round((kshetra+uccha+hadda+drekkana+navamsa)/4),haddaLord:lord,source:'Calculated · Tajaka Panchavargiya'};
   });
   const harsha=SEVEN.map((name,i)=>{const h=houseFrom(c[name],c.Ascendant),first=h===[9,3,6,1,11,12,12][i]?5:0,second=['Exalted','Own sign'].includes(dignity(name,c[name]))?5:0,feminine=['Moon','Mercury','Venus','Saturn'].includes(name),third=(feminine?[1,2,3,7,8,9]:[4,5,6,10,11,12]).includes(h)?5:0,fourth=solar.available&&(solar.isDay?!feminine:feminine)?5:0;return {name,house:first,dignity:second,genderHouse:third,dayNight:solar.available?fourth:null,score:solar.available?first+second+third+fourth:null,source:'Calculated · four five-point factors'};});
-  return {shadbala,ishtaKashta,vimsopaka,bhava,pancha,harsha,method:'Shadbala in virupas, 60 virupas = 1 rupa. Luminary Cheshta is displayed for Ishta/Kashta and excluded from total. Equal-house solar arc for Nathonnatha; condensed ahargana year/month lords; fixed 23° bala sayana reference with classical kranti interpolation; continuous special aspects. Classical mean-motion Cheshta uses historic tables (captured JHora residual up to 0.05 virupa). Divisional dignity uses natal compound friendships. Drekkana, remaining Saptavargaja variants and planetary-war totals remain pending JHora parity. Vimsopaka weights sum to 20.',solarAvailable:solar.available};
+  return {shadbala,ishtaKashta,vimsopaka,bhava,pancha,harsha,method:'Shadbala in virupas, 60 virupas = 1 rupa. Luminary Cheshta is displayed for Ishta/Kashta and excluded from total. Equal-house solar arc for Nathonnatha; condensed ahargana year/month lords; fixed 23° bala sayana reference with classical kranti interpolation; continuous special aspects. Classical mean-motion Cheshta uses historic tables (captured JHora residual up to 0.05 virupa). Divisional dignity uses natal compound friendships. Selected D7 counting gives Saptavargaja parity in all 21 captured synthetic values. Drekkana and planetary-war totals remain pending JHora parity. Vimsopaka weights sum to 20.',solarAvailable:solar.available};
 }
 export function mergeStrengths(calculated,imported={}){
   const out={};

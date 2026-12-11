@@ -137,12 +137,13 @@ export function vargaSign(longitude,n,settings={}) {
   if(n===3) return settings.d3==='traditional'?norm(s+p*4,12):norm(s*3+(odd?p:2-p),12);
   if(n===4) return norm(s+p*3,12);
   if(n===6) return norm((odd?0:6)+p,12);
-  if(n===7) return norm(s+(odd?0:6)+p,12);
+  if(n===7) return norm(s+(odd?0:6)+(odd||settings.d7==='traditional'?p:-p),12);
   if(n===9) return norm(s+([0,8,4][modality])+p,12);
-  if(n===10) return norm(s+(odd?0:8)+p,12);
+  if(n===10) return norm(s+(odd?0:settings.d10==='traditional'?8:4)+(odd||settings.d10==='traditional'?p:-p),12);
   if(n===11) return norm(-s+p,12);
   if(n===12) return norm(s+p,12);
-  if(n===16||n===45) return norm([0,4,8][modality]+p,12);
+  if(n===16) return norm([0,4,8][modality]+(odd||settings.d16==='traditional'?p:15-p),12);
+  if(n===45) return norm([0,4,8][modality]+p,12);
   if(n===20) return norm([0,8,4][modality]+p,12);
   if(n===24) return norm((odd?4:3)+(settings.d24==='traditional'||odd?p:-p),12);
   if(n===27) return norm([0,3,6,9][s%4]+p,12);
