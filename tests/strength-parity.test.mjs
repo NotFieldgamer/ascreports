@@ -12,13 +12,19 @@ for(const item of f.cases)test('JHora bala components across '+item.date,()=>{
   assert.ok(Math.abs(actual-expected)<=.011,`${f.planetOrder[i]} ${key}: ${actual}, JHora ${expected}`);
  }
  for(let i=0;i<7;i++){
-  assert.ok(Math.abs(m.strengths.shadbala[i].cheshta-item.pending.cheshta[i])<=.051,f.planetOrder[i]+' classical Cheshta');
+  assert.ok(Math.abs(m.strengths.shadbala[i].cheshta-item.pending.cheshta[i])<=.021,f.planetOrder[i]+' classical Cheshta');
   assert.ok(Math.abs(m.strengths.shadbala[i].saptavargaja-item.pending.saptavargaja[i])<=.011,f.planetOrder[i]+' Saptavargaja');
  }
  for(const row of m.strengths.shadbala){
   assert.equal(row.cheshtaIncluded,!['Sun','Moon'].includes(row.name));
   const sum=row.sthana+row.kala+row.dig+row.naisargika+row.drik+(row.cheshtaIncluded?row.cheshta:0);
   assert.ok(Math.abs(row.total-sum)<.035,'Luminary Cheshta must not be counted again in Shadbala');
+ }
+});
+test('Venus Cheshta agrees at displayed precision after the art.103 secular coefficient correction',()=>{
+ for(const item of f.cases){
+  const model=E.createModel({name:'Synthetic Venus check',...f.location,date:item.date,time:item.time});
+  assert.equal(model.strengths.shadbala.find(r=>r.name==='Venus').cheshta,item.pending.cheshta[f.planetOrder.indexOf('Venus')]);
  }
 });
 test('special-aspect curves are continuous and full at their exact aspect points',()=>{

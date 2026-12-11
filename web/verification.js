@@ -13,14 +13,17 @@ export function verificationData(model,config={}){
     ['Astronomy engine','Engine comparison available','Pinned Swiss 2.02.01 versus the native Swiss DLL; this does not validate all JHora formulas.'],
     ['Annual return; D7, D10, D16',sample(annualScope,'Two captured annual samples'),'1992 → 2026 and 2012 → 2030, Jaipur. Rounded return time < 1 s; 60 sign placements agree. Other vargas are not certified.'],
     ['Saptavargaja',sample(natalScope,'Three captured natal samples'),'21 values agree to displayed 0.01 virupa with the captured divisional recipe.'],
+    ['Naisargika',sample(natalScope,'Captured native table agrees'),'Seven published decimal constants match the captured JHora column. Constants apply to every calculation instant.'],
     ['Ayana, Drik, Nathonnatha, Paksha, Abda, Masa, Hora',sample(natalScope,'Three captured natal samples'),'21 values per component compared to displayed 0.01 virupa. This does not certify Shadbala totals.'],
-    ['Cheshta','Known difference','Historic mean-motion calculation; captured residual up to 0.05 virupa.'],
+    ['Cheshta','Known difference','Historic mean-motion calculation; captured residual up to 0.02 virupa.'],
     ['Drekkana; planetary war; Shadbala totals','Unresolved','Known differences. Totals also affect Bhava bala and strength rankings.'],
     ['Panchavargiya; Sahams',sample(annualScope,'Two captured annual samples'),'14 displayed strengths agree; 72 Sahams differ by less than 2 arcseconds.'],
     ['Varshesh','Not independently verified','Textbook example tested; no independent native Varshesh fixture.'],
     ['Mudda; Patyayini','Known timing differences','Captured timestamp residuals: Mudda up to about 70 s; Patyayini up to about 4.3 min. Regression limits are 90 s / 5 min, not exact parity.'],
     ['Other dashas; remaining D-charts; special points','Not fully verified','Selected comparisons and invariants exist; no comprehensive independent JHora coverage.'],
-    ['Vimsopaka; Harsha; Bhava bala; KP','Not independently verified','Calculated with declared formulas. Do not treat these as established JHora matches.']
+    ['Harsha','Published example checked','Reproduces PVR textbook example 119. Venus joy house corrected to 5; independent native coverage remains incomplete.'],
+    ['Bhava bala','Published formula checked','Raman sign-class directional steps and full positive Jupiter/Mercury aspects; other aspects weighted by one quarter. Equal bhava centres. Complete universal JHora parity is not established.'],
+    ['Vimsopaka; KP','Not fully verified','Vimsopaka currently covers the seven classical planets; nodal Vimsopaka and Parasara rashmi/phala are not implemented. No universal JHora equivalence.']
   ].map(([area,status,limits])=>({area,status,limits}));
   return {schemaVersion:1,reference:'JHora 8 captures dated 2026-12-11',scope:'Synthetic Jaipur fixtures only; no reference values enter live calculations.',notice:VERIFICATION_LIMIT,calculation:recipe,annualMode:config.annualMode||'tropical',capturedCalculation:CAPTURE_RECIPE,capturedAnnualMode:'tropical',recipeDifferences:differences,suppliedValuesPresent:supplied,manualReturnEnabled:manualReturn,groups};
 }

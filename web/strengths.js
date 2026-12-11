@@ -7,7 +7,10 @@ const FRIENDS={Sun:['Moon','Mars','Jupiter'],Moon:['Sun','Mercury'],Mars:['Sun',
 const ENEMIES={Sun:['Venus','Saturn'],Moon:[],Mars:['Mercury'],Mercury:['Moon'],Jupiter:['Mercury','Venus'],Venus:['Sun','Moon'],Saturn:['Sun','Moon','Mars']};
 const EXALT={Sun:10,Moon:33,Mars:298,Mercury:165,Jupiter:95,Venus:357,Saturn:200};
 const MOOLA={Sun:4,Moon:1,Mars:0,Mercury:5,Jupiter:8,Venus:6,Saturn:10};
-const NATURAL={Sun:60,Moon:360/7,Mars:120/7,Mercury:180/7,Jupiter:240/7,Venus:300/7,Saturn:60/7};
+// Raman, Graha and Bhava Balas, art.108. These published decimal constants
+// also match the independently captured JHora Naisargika column. Replacing
+// them with exact fractions changes Mercury/Jupiter/Venus by 0.01 virupa.
+const NATURAL={Sun:60,Moon:51.43,Mars:17.14,Mercury:25.70,Jupiter:34.28,Venus:42.85,Saturn:8.57};
 const MINIMUM={Sun:5,Moon:6,Mars:5,Mercury:7,Jupiter:6.5,Venus:5.5,Saturn:5};
 const AVERAGE_SPEED={Mars:.524039,Mercury:1.3833,Jupiter:.083092,Venus:1.2,Saturn:.033459};
 const VIM_WEIGHTS={shadvarga:{1:6,2:2,3:4,9:5,12:2,30:1},saptavarga:{1:5,2:2,3:3,7:1,9:2.5,12:4.5,30:2},dasavarga:{1:3,2:1.5,3:1.5,7:1.5,9:1.5,10:1.5,12:1.5,16:1.5,30:1.5,60:5},shodasavarga:{1:3.5,2:1,3:1,4:.5,7:.5,9:3,10:.5,12:.5,16:2,20:.5,24:.5,27:.5,30:1,40:.5,45:.5,60:4}};
@@ -50,6 +53,45 @@ export function tajakaDignityRelation(planet,lord){
   return camp(planet)===camp(lord)?'Friend':'Enemy';
 }
 export function compoundRelation(planet,lord,chart){if(planet===lord)return 3;const temporary=[2,3,4,10,11,12].includes(houseFrom(chart[lord],chart[planet]))?1:-1;return naturalRelation(planet,lord)+temporary;}
+export function drekkanaBala(planet,longitude){
+  const decan=Math.floor(norm(longitude,30)/10),desired=['Sun','Mars','Jupiter'].includes(planet)?0:['Mercury','Saturn'].includes(planet)?1:2;
+  return decan===desired?15:0;
+}
+export function mercuryBalaNature(signs,brightMoon){
+  const companions=SEVEN.filter(n=>n!=='Mercury'&&signs[n]===signs.Mercury),benefics=companions.filter(n=>['Jupiter','Venus'].includes(n)||(n==='Moon'&&brightMoon));
+  const malefic=benefics.length===0||companions.length-benefics.length>benefics.length;
+  return {malefic,companions,benefics,reason:!companions.length?'No same-sign benefic association':malefic?'Malefic association predominates':'Benefic association'};
+}
+export function shadbalaComponentRows(model){
+  const groups=[['Sthana',['uccha','saptavargaja','ojayugma','kendradi','drekkana','sthana']],['Dig',['dig']],['Kala',['nathonnatha','paksha','tribhaga','abda','masa','vara','hora','ayana','yuddha','kala']],['Cheshta',['cheshta']],['Naisargika',['naisargika']],['Drik',['drik']],['Final',['total','rupas','minimum','ratio']]];
+  return groups.flatMap(([group,keys])=>keys.map(key=>[group+' · '+strengthColumn(key),...SEVEN.map(planet=>{
+    const row=model.strengths.shadbala.find(r=>r.name===planet);
+    if(!row)return 'Unavailable';
+    const overridden=(row.importedFields||'').split(', ').includes(key);
+    return String(row[key]??'Unavailable')+(key==='cheshta'&&!row.cheshtaIncluded?' (excluded from total)':'')+(overridden?' [supplied]':'');
+  })]));
+}
+export function saptavargajaBreakdown(model){
+  const natal=model.vargas[1].signs,relations=['Great enemy','Enemy','Neutral','Friend','Great friend'];
+  return SEVEN.flatMap(name=>[1,2,3,7,9,12,30].map(division=>{
+    const sign=model.vargas[division].signs[name],lord=LORDS[sign],relation=division===1&&sign===MOOLA[name]?'Moolatrikona':lord===name?'Own sign':relations[clip(compoundRelation(name,lord,natal)+2,0,4)];
+    return {name,division:'D-'+division,sign:SIGNS[sign],lord,relation,virupas:dignityScore(name,sign,natal,'sapta',division),source:'Calculated · natal compound friendship'};
+  }));
+}
+export function saptavargajaReport(model){
+  const divisions=['D-1','D-2','D-3','D-7','D-9','D-12','D-30'];
+  return {columns:['Planet',...divisions],rows:SEVEN.map(name=>[name,...divisions.map(division=>model.strengths.sapta.find(r=>r.name===name&&r.division===division).virupas)]),paragraphs:['Virupa contributions before total rounding. Each cell is one of the seven divisional contributions to Saptavargaja. Sign, lord and friendship details are available in the Saptavargaja detail view and structured/CSV export.']};
+}
+export function calculateHarsha(model){
+  const c=model.vargas[1].signs,solar=model.points.solar;
+  return SEVEN.map((name,i)=>{
+    const annualHouse=houseFrom(c[name],c.Ascendant),joyHouse=[9,3,6,1,11,5,12][i],house=annualHouse===joyHouse?5:0,
+      ownOrExalted=['Exalted','Own sign'].includes(dignity(name,c[name])),feminine=['Moon','Mercury','Venus','Saturn'].includes(name),
+      genderHouse=(feminine?[1,2,3,7,8,9]:[4,5,6,10,11,12]).includes(annualHouse)?5:0,
+      dayNight=solar.available?(solar.isDay?!feminine:feminine)?5:0:null,dignityBala=ownOrExalted?5:0;
+    return {name,house,dignity:dignityBala,genderHouse,dayNight,score:dayNight==null?null:house+dignityBala+genderHouse+dayNight,annualHouse,joyHouse,source:'Calculated · PVR Tajaka four five-point factors'};
+  });
+}
 function dignityScore(p,s,chart,system='sapta',division=1){
   if(system==='sapta'&&division===1&&s===MOOLA[p])return 45;
   if(LORDS[s]===p)return system==='sapta'?30:20;
@@ -86,6 +128,24 @@ export function aspectVirupas(from,to,planet){
   }
   return clip(value,0,60);
 }
+// Raman arts.127-132: sign classes, including the split signs, and a
+// ten-virupa step per house from the weakest direction. This is distinct
+// from a planet's continuous Dig bala and does not use the MC longitude.
+export function bhavaDirectionalBala(house,longitude){
+  const sign=signOf(longitude),degree=norm(longitude,30);
+  const strongest=[2,5,6,10].includes(sign)||(sign===8&&degree<15)?1:
+    [0,1,4].includes(sign)||(sign===8&&degree>=15)||(sign===9&&degree<15)?10:sign===7?7:4;
+  return 60-10*Math.min(norm(house-strongest,12),norm(strongest-house,12));
+}
+// Raman art.132 and its explicit Mercury footnote: Jupiter and Mercury
+// contribute their full positive aspect, irrespective of Mercury's nature
+// in planetary Shadbala. The other five contribute a signed quarter.
+export function bhavaAspectBala(planets,longitude,brightMoon){
+  return SEVEN.reduce((sum,name)=>{
+    const full=['Jupiter','Mercury'].includes(name),positive=full||name==='Venus'||(name==='Moon'&&brightMoon);
+    return sum+(positive?1:-1)*(full?1:.25)*aspectVirupas(planets[name].longitude,longitude,name);
+  },0);
+}
 function motionStrength(p,model,ayana,paksha){
   if(p==='Sun')return {value:Math.abs(angleDiff(model.planets.Sun.longitude+BALA_SAYANA+90,0))/3,motion:'Solar arc · Ishta/Kashta only'};
   if(p==='Moon')return {value:Math.abs(angleDiff(model.planets.Moon.longitude,model.planets.Sun.longitude))/3,motion:'Lunar phase · Ishta/Kashta only'};
@@ -98,21 +158,20 @@ export function calculateAshtakavarga(model){
   return {sav,bav,prastara,totals:Object.fromEntries(SEVEN.map(p=>[p,bav[p].reduce((a,b)=>a+b,0)])),source:'Calculated · classical unreduced BAV / SAV',method:'Seven BAVs, each from eight contributors including Lagna. SAV sums the seven planet BAVs; no Lagna BAV is added.'};
 }
 export function calculateStrengths(model){
-  const c=model.vargas[1].signs,p=model.planets,solar=model.points.solar,mc=midheaven(model.birth,+model.profile.lon,model.calculation.ayanamsa),asc=p.Ascendant.longitude;
+  const c=model.vargas[1].signs,p=model.planets,solar=model.points.solar,asc=p.Ascendant.longitude;
   const phaseStrength=Math.abs(angleDiff(p.Moon.longitude,p.Sun.longitude))/3,brightMoon=phaseStrength>30;
-  const companions=SEVEN.filter(n=>n!=='Mercury'&&c[n]===c.Mercury),beneficCompanions=companions.filter(n=>['Jupiter','Venus'].includes(n)||(n==='Moon'&&brightMoon)).length;
-  const mercuryMalefic=companions.length-beneficCompanions>beneficCompanions;
+  const mercuryNature=mercuryBalaNature(c,brightMoon),mercuryMalefic=mercuryNature.malefic;
   const benefic=n=>['Jupiter','Venus'].includes(n)||(n==='Moon'&&brightMoon)||(n==='Mercury'&&!mercuryMalefic);
   const calendar=balaCalendarLords(solar.available?solar.previousRise:model.birth,model.profile.tz),yearLord=calendar.year,monthLord=calendar.month;
   const luminaryData={};
   for(const n of SEVEN)luminaryData[n]={ayana:balaAyana(n,p[n].longitude),paksha:n==='Moon'?2*Math.max(phaseStrength,60-phaseStrength):benefic(n)?phaseStrength:60-phaseStrength};
-  const working=SEVEN.map(name=>{
+  const sapta=saptavargajaBreakdown(model),working=SEVEN.map(name=>{
     const pl=p[name],s=c[name],uccha=Math.abs(angleDiff(pl.longitude,norm(EXALT[name]+180)))/3;
-    const sapta=[1,2,3,7,9,12,30].reduce((sum,n)=>sum+dignityScore(name,model.vargas[n].signs[name],c,'sapta',n),0);
+    const saptaTotal=sapta.filter(r=>r.name===name).reduce((sum,r)=>sum+r.virupas,0);
     const female=['Moon','Venus'].includes(name),oja=[1,9].reduce((sum,n)=>sum+((model.vargas[n].signs[name]%2===1)===female?15:0),0);
     const h=houseFrom(s,c.Ascendant),kendra=[1,4,7,10].includes(h)?60:[2,5,8,11].includes(h)?30:15;
-    const drekkana=Math.floor(pl.degree/10),desired=['Sun','Mars','Jupiter'].includes(name)?0:['Mercury','Saturn'].includes(name)?1:2,drek=drekkana===desired?15:0;
-    const sthana=uccha+sapta+oja+kendra+drek;
+    const drek=drekkanaBala(name,pl.longitude);
+    const sthana=uccha+saptaTotal+oja+kendra+drek;
     const weak=['Sun','Mars'].includes(name)?norm(asc+90):['Moon','Venus'].includes(name)?norm(asc+270):['Mercury','Jupiter'].includes(name)?norm(asc+180):asc;
     const dig=Math.abs(angleDiff(pl.longitude,weak))/3;
     const {ayana,paksha}=luminaryData[name],motion=motionStrength(name,model,ayana,paksha);
@@ -124,21 +183,21 @@ export function calculateStrengths(model){
       tribhaga=name==='Jupiter'||name===thirdLord?60:0;abda=name===yearLord?15:0;masa=name===monthLord?30:0;vara=name===solar.dayLord?45:0;hora=name===solar.horaLord?60:0;
     }
     const drik=SEVEN.filter(n=>n!==name).reduce((sum,n)=>sum+(benefic(n)?1:-1)*aspectVirupas(p[n].longitude,pl.longitude,n)/4,0);
-    return {name,uccha,saptavargaja:sapta,ojayugma:oja,kendradi:kendra,drekkana:drek,sthana,dig,nathonnatha,paksha,tribhaga,abda,masa,vara,hora,ayana,yuddha:0,cheshta:motion.value,motion:motion.motion,naisargika:NATURAL[name],drik,minimum:MINIMUM[name]};
+    return {name,uccha,saptavargaja:saptaTotal,ojayugma:oja,kendradi:kendra,drekkana:drek,sthana,dig,nathonnatha,paksha,tribhaga,abda,masa,vara,hora,ayana,yuddha:0,cheshta:motion.value,motion:motion.motion,naisargika:NATURAL[name],drik,minimum:MINIMUM[name]};
   });
   // Declared war convention: higher zodiacal longitude wins within a one-degree pair.
   for(let i=2;i<working.length;i++)for(let j=i+1;j<working.length;j++)if(Math.abs(angleDiff(p[working[i].name].longitude,p[working[j].name].longitude))<1){const x=working[i],y=working[j],sx=x.sthana+x.dig+(x.nathonnatha||0)+x.paksha+(x.tribhaga||0),sy=y.sthana+y.dig+(y.nathonnatha||0)+y.paksha+(y.tribhaga||0),transfer=Math.abs(sx-sy),winner=angleDiff(p[x.name].longitude,p[y.name].longitude)>0?x:y,loser=winner===x?y:x;winner.yuddha+=transfer;loser.yuddha-=transfer;}
   const shadbala=working.map(r=>{const kala=solar.available?r.nathonnatha+r.paksha+r.tribhaga+r.abda+r.masa+r.vara+r.hora+r.ayana+r.yuddha:null,cheshtaIncluded=!['Sun','Moon'].includes(r.name),total=kala==null?null:r.sthana+r.dig+kala+(cheshtaIncluded?r.cheshta:0)+r.naisargika+r.drik;return Object.fromEntries(Object.entries({...r,cheshtaIncluded,kala,total,rupas:total==null?null:total/60,ratio:total==null?null:total/60/r.minimum,source:'Calculated · declared bala recipe'}).map(([k,v])=>[k,typeof v==='number'?round(v):v]));});
-  const ishtaKashta=working.map(r=>({name:r.name,ishta:round(Math.sqrt(r.uccha*clip(r.cheshta,0,60))),kashta:round(Math.sqrt((60-r.uccha)*(60-clip(r.cheshta,0,60)))),uccha:round(r.uccha),cheshta:round(r.cheshta),source:'Calculated · square-root formula'}));
+  const ishtaKashta=working.map(r=>({name:r.name,ishta:round(Math.sqrt(r.uccha*clip(r.cheshta,0,60))),kashta:round(Math.sqrt((60-r.uccha)*(60-clip(r.cheshta,0,60)))),uccha:round(r.uccha),cheshta:round(r.cheshta),source:'Calculated · Raman square-root formula'}));
   const vimsopaka=SEVEN.map(name=>{const row={name};for(const [group,weights]of Object.entries(VIM_WEIGHTS))row[group]=round(Object.entries(weights).reduce((sum,[n,w])=>sum+dignityScore(name,model.vargas[n].signs[name],model.vargas[n].signs,'vim',+n)*w/20,0));return {...row,source:'Calculated · 20-point weighted dignity'};});
-  const bhava=SIGNS.map((_,i)=>{const s=norm(c.Ascendant+i,12),lord=LORDS[s],lordBala=shadbala.find(r=>r.name===lord).total,mid=norm(asc+i*30),drishti=SEVEN.reduce((sum,n)=>sum+(benefic(n)?1:-1)*aspectVirupas(p[n].longitude,mid,n),0);const directionalTarget=[2,5,6,10].includes(s)?asc:[0,1,4,8,9].includes(s)?mc:s===3||s===11?norm(mc+180):norm(asc+180),dig=60-Math.abs(angleDiff(mid,directionalTarget))/3;return {name:'House '+(i+1),sign:SIGNS[s],lord,adhipathi:lordBala,dig:round(dig),drishti:round(drishti),total:lordBala==null?null:round(lordBala+dig+drishti),source:'Calculated · equal bhava centres'};});
+  const bhava=SIGNS.map((_,i)=>{const s=norm(c.Ascendant+i,12),lord=LORDS[s],lordBala=shadbala.find(r=>r.name===lord).total,mid=norm(asc+i*30),drishti=bhavaAspectBala(p,mid,brightMoon),dig=bhavaDirectionalBala(i+1,mid);return {name:'House '+(i+1),sign:SIGNS[s],lord,adhipathi:lordBala,dig:round(dig),drishti:round(drishti),total:lordBala==null?null:round(lordBala+dig+drishti),source:'Calculated · Raman factors / equal bhava centres'};});
   const pancha=SEVEN.map(name=>{
     const pl=p[name],portion=(lord,max)=>max*({Own:1,Friend:.5,Enemy:.25}[tajakaDignityRelation(name,lord)]),score=(n,max)=>portion(LORDS[model.vargas[n].signs[name]],max);
     const lord=SEVEN[HADDA[c[name]].find(([,end])=>pl.degree<end)[0]],hadda=portion(lord,15),kshetra=score(1,30),drekkana=score(3,10),navamsa=score(9,5),uccha=Math.abs(angleDiff(pl.longitude,norm(EXALT[name]+180)))/9;
     return {name,kshetra:round(kshetra),uccha:round(uccha),hadda:round(hadda),drekkana:round(drekkana),navamsa:round(navamsa),score:round((kshetra+uccha+hadda+drekkana+navamsa)/4),haddaLord:lord,source:'Calculated · Tajaka Panchavargiya'};
   });
-  const harsha=SEVEN.map((name,i)=>{const h=houseFrom(c[name],c.Ascendant),first=h===[9,3,6,1,11,12,12][i]?5:0,second=['Exalted','Own sign'].includes(dignity(name,c[name]))?5:0,feminine=['Moon','Mercury','Venus','Saturn'].includes(name),third=(feminine?[1,2,3,7,8,9]:[4,5,6,10,11,12]).includes(h)?5:0,fourth=solar.available&&(solar.isDay?!feminine:feminine)?5:0;return {name,house:first,dignity:second,genderHouse:third,dayNight:solar.available?fourth:null,score:solar.available?first+second+third+fourth:null,source:'Calculated · four five-point factors'};});
-  return {shadbala,ishtaKashta,vimsopaka,bhava,pancha,harsha,method:'Shadbala in virupas, 60 virupas = 1 rupa. Luminary Cheshta is displayed for Ishta/Kashta and excluded from total. Equal-house solar arc for Nathonnatha; condensed ahargana year/month lords; fixed 23° bala sayana reference with classical kranti interpolation; continuous special aspects. Classical mean-motion Cheshta uses historic tables (captured JHora residual up to 0.05 virupa). Divisional dignity uses natal compound friendships. Selected D7 counting gives Saptavargaja parity in all 21 captured synthetic values. Drekkana and planetary-war totals remain pending JHora parity. Vimsopaka weights sum to 20.',solarAvailable:solar.available};
+  const harsha=calculateHarsha(model);
+  return {shadbala,sapta,ishtaKashta,vimsopaka,bhava,pancha,harsha,context:{mercuryNature,instant:model.birth,place:model.profile.place,lat:+model.profile.lat,lon:+model.profile.lon,tz:model.profile.tz,dayNight:solar.available?(solar.isDay?'Day':'Night'):'Unavailable',sunriseUTC:solar.available?new Date(solar.previousRise).toISOString():null},method:'Shadbala in virupas, 60 virupas = 1 rupa. Luminary Cheshta is displayed for Ishta/Kashta and excluded from total. Equal-house solar arc for Nathonnatha; condensed ahargana year/month lords; fixed 23° bala sayana reference with classical kranti interpolation; continuous special aspects. Classical mean-motion Cheshta uses historic tables (captured JHora residual up to 0.02 virupa). Divisional dignity uses natal compound friendships. Selected D7 counting gives Saptavargaja parity in all 21 captured synthetic values. Drekkana and planetary-war totals remain pending JHora parity. Naisargika uses Raman\'s published decimal constants. Harsha uses Venus in the fifth house per PVR\'s Tajaka method. Vimsopaka weights sum to 20.',solarAvailable:solar.available};
 }
 export function mergeStrengths(calculated,imported={}){
   const out={};
@@ -162,4 +221,4 @@ export function mergeStrengths(calculated,imported={}){
   return out;
 }
 
-export function strengthColumn(key){return ({name:'Planet / house',sthana:'Sthana',dig:'Dig',kala:'Kala',cheshta:'Cheshta',naisargika:'Naisargika',drik:'Drik',total:'Total / virupas',rupas:'Rupas',minimum:'Required rupas',ratio:'Ratio',uccha:'Uccha',saptavargaja:'Saptavargaja',ojayugma:'Ojayugma',kendradi:'Kendradi',drekkana:'Drekkana',nathonnatha:'Nathonnatha',paksha:'Paksha',tribhaga:'Tribhaga',abda:'Year',masa:'Month',vara:'Weekday',hora:'Hora',ayana:'Ayana',yuddha:'War',ishta:'Ishta',kashta:'Kashta',shadvarga:'Shadvarga / 20',saptavarga:'Saptavarga / 20',dasavarga:'Dasavarga / 20',shodasavarga:'Shodasavarga / 20',sign:'Sign',lord:'Lord',adhipathi:'Lord virupas',drishti:'Aspects',kshetra:'Kshetra',hadda:'Hadda',navamsa:'Navamsa',score:'Score / 20',house:'Joy house',dignity:'Dignity',genderHouse:'House factor',dayNight:'Day / night',source:'Source'})[key]||key;}
+export function strengthColumn(key){return ({name:'Planet / house',division:'Division',relation:'Dignity / friendship',virupas:'Contribution / virupas',annualHouse:'Occupied house',joyHouse:'Required joy house',sthana:'Sthana',dig:'Dig',kala:'Kala',cheshta:'Cheshta',naisargika:'Naisargika',drik:'Drik',total:'Total / virupas',rupas:'Rupas',minimum:'Required rupas',ratio:'Ratio',uccha:'Uccha',saptavargaja:'Saptavargaja',ojayugma:'Ojayugma',kendradi:'Kendradi',drekkana:'Drekkana',nathonnatha:'Nathonnatha',paksha:'Paksha',tribhaga:'Tribhaga',abda:'Year',masa:'Month',vara:'Weekday',hora:'Hora',ayana:'Ayana',yuddha:'War',ishta:'Ishta',kashta:'Kashta',shadvarga:'Shadvarga / 20',saptavarga:'Saptavarga / 20',dasavarga:'Dasavarga / 20',shodasavarga:'Shodasavarga / 20',sign:'Sign',lord:'Lord',adhipathi:'Lord virupas',drishti:'Aspects',kshetra:'Kshetra',hadda:'Hadda',navamsa:'Navamsa',score:'Score / 20',house:'Joy house',dignity:'Dignity',genderHouse:'House factor',dayNight:'Day / night',source:'Source'})[key]||key;}

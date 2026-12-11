@@ -18,8 +18,13 @@ export async function jhoraComparison(){
     const model=createModel({name:'Synthetic strength comparison',...strength.location,date:c.date,time:c.time,calculation:CAPTURE_RECIPE});
     for(const key of ['ayana','drik','nathonnatha','paksha','abda','masa','hora','saptavargaja','drekkana','cheshta'])for(const [i,planet]of strength.planetOrder.entries()){
       const expected=(c[key]||c.pending[key])[i],actual=model.strengths.shadbala[i][key];
-      row(c.date+' '+c.time,key,planet,expected,actual,'virupa',actual-expected,.005,key==='cheshta'?.051:.005);
+      row(c.date+' '+c.time,key,planet,expected,actual,'virupa',actual-expected,.005,key==='cheshta'?.021:.005);
     }
+  }
+  const fullStrength=await load('jhora-synthetic.json'),fullModel=createModel({...fullStrength.profile,calculation:CAPTURE_RECIPE});
+  for(const planet of strength.planetOrder)for(const [i,component]of fullStrength.shadbalaColumns.entries()){
+    const expected=fullStrength.shadbalaPending[planet][i],actual=fullModel.strengths.shadbala.find(r=>r.name===planet)[component];
+    row(fullStrength.profile.date+' '+fullStrength.profile.time,'Shadbala '+component,planet,expected,actual,'virupa',actual-expected,.005,component==='cheshta'?.021:.005);
   }
   const annual=await load('jhora-annual.json');
   for(const c of annual.cases){

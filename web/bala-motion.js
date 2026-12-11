@@ -14,7 +14,10 @@ export function balaMeanLongitude(index,instant){
  }
  if(cols===4)motion+=(rows[digits[1]]?.[0]||0)*10;
  motion+=(Math.abs(days)%1)*rows[1][0];
- const year=new Date(instant).getUTCFullYear()-1900,correction=index===3?6.67-.00133*year:index===4?-3.33-.0067*year:index===5?-5-.0001*year:index===6?5+.001*year:0;
+ // Raman art.103 and worked example48 specify 5 + .001*t for Venus.
+ // The .0001 printed in the appendix heading is inconsistent with the main
+ // formula; it introduced the repeated Venus Cheshta residual in our captures.
+ const year=new Date(instant).getUTCFullYear()-1900,correction=index===3?6.67-.00133*year:index===4?-3.33-.0067*year:index===5?-5-.001*year:index===6?5+.001*year:0;
  return norm([257.4568,0,270.22,164,220.04,328.51,236.74][index]+(days<0?-motion:motion)+correction);
 }
 export function classicalCheshta(planet,instant,trueLongitude){
