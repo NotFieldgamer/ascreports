@@ -4,7 +4,7 @@ import {authConfigured} from './config.js';
 import {mountAuthWidgets,unmountAuthWidgets} from './auth.js';
 import {authView,accountView} from './account-view.js';
 import {REPORT_WIDGETS,dataReportConfig} from './report-options.js';
-import {defaultGochar,gocharView,gocharReportSections} from './gochar.js';
+import {defaultGochar,refreshGochar,gocharView,gocharReportSections} from './gochar.js';
 import {chakraData,chakraSVG} from './chakra.js';
 import {calculationSettings,calculationLabel} from './calculations.js';
 import {VERIFICATION_LIMIT} from './verification.js';
@@ -37,7 +37,7 @@ function workspacePayload(){return {version:1,profiles:state.profiles,activeId:s
 function persist(){const payload=workspacePayload();if(!writeWorkspace(payload))toast('Device storage is full. Export a backup to keep a copy.',true);if(account.user&&workspaceSync)workspaceSync.enqueue(payload);}
 function updateConfig(key,value){const p=current();p.report={...config(),[key]:value,reviewed:key==='reviewed'?value:false,...(key==='reviewed'&&value?{reviewAnchor:state.anchor,reviewBirth:signature(p)}:{})};reportCache=null;persist();}
 function ensureModel(){const p=current();if(!p){model=null;return;}const key=JSON.stringify([signature(p),p.name,p.place,p.gender,p.accuracy,p.notes,p.attachments,overrides(p)]);if(key!==modelKey){model=createModel(p,overrides(p));modelKey=key;reportCache=null;ingressCache=null;}}
-function getSections(){const c=config(),key=JSON.stringify([modelKey,c,state.anchor,state.settings.gochar,gocharIngressCache?.key]);if(reportCache?.key===key)return reportCache.sections;const sections=reportSections(model,c,state.anchor);if(c.widgets.includes('gochar'))sections.push(...gocharReportSections(model,gocharOptions(),gocharIngressCache?.key===JSON.stringify(gocharOptions())?gocharIngressCache.rows:null));reportCache={key,sections};return sections;}
+function getSections(){const c=config(),gochar=gocharOptions(),key=JSON.stringify([modelKey,c,state.anchor,gochar,gocharIngressCache?.key]);if(reportCache?.key===key)return reportCache.sections;const sections=reportSections(model,c,state.anchor);if(c.widgets.includes('gochar'))sections.push(...gocharReportSections(model,gochar,gocharIngressCache?.key===JSON.stringify(gochar)?gocharIngressCache.rows:null));reportCache={key,sections};return sections;}
 function toast(text,error=false){const el=document.querySelector('#toast');el.textContent=text;el.className='toast visible'+(error?' error':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),error?8000:4500);}
 function initials(name){return name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();}
 function btn(text,action,iconName='',cls='',extra=''){return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${iconName?icon(iconName):''}${esc(text)}</button>`;}
@@ -232,7 +232,7 @@ const studio=createStudio({state,account,demo:DEMO,render,toast,config,current,p
  model:()=>model,setSync:value=>{workspaceSync=value;},resetModels:()=>{model=null;modelKey='';reportCache=null;ingressCache=null;},
  invalidateReports:()=>{reportCache=null;},getGocharCache:()=>gocharIngressCache,setGocharCache:value=>{gocharIngressCache=value;}
 });
-function gocharOptions(){return state.settings.gochar||defaultGochar();}
+function gocharOptions(){const next=refreshGochar(state.settings.gochar||defaultGochar());state.settings.gochar=next;return next;}
 function syncLabel(){return accountSyncLabel(account);}
 function applyTheme(){applyColorTheme();}
 function accountAction(action,button,id){return studio.action(action,button,id);}

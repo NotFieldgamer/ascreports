@@ -6,6 +6,26 @@ const E=await import('../web/engine.js'),G=await import('../web/gochar.js');
 const model=E.createModel({name:'Gochar fixture',date:'1992-08-15',time:'06:35',place:'Jaipur, India',lat:26.9124,lon:75.7873,tz:'Asia/Kolkata',gender:'male'});
 const options={wall:'2026-12-09T18:30',tz:'Asia/Kolkata',offset:'',kind:'overlay',reference:'Moon',group:'all',selected:E.PLANETS,ayanamsa:'Lahiri',aspects:'graha',compareWall:'2027-01-09T18:30',months:1};
 
+test('opening a saved workspace starts Gochar at now while keeping filters and timezone',()=>{
+ const old={...options,wall:'2020-01-01T00:00',offset:5,clock:'manual'},now=new Date('2026-12-12T18:02:13.728Z'),live=G.reopenGochar(old,now);
+ assert.equal(live.wall,'2026-12-12T23:32:13');assert.equal(live.clock,'live');assert.equal(live.offset,'');
+ assert.equal(live.reference,old.reference);assert.equal(live.ayanamsa,old.ayanamsa);assert.equal(live.compareWall,old.compareWall);
+ assert.equal(G.calculateGochar(model,live).instant,'2026-12-12T18:02:13.000Z');
+ const later=G.refreshGochar(live,new Date('2026-12-13T18:03:14Z'));
+ assert.equal(later.wall,'2026-12-13T23:33:14');assert.notEqual(G.calculateGochar(model,later).planets.Moon.longitude,G.calculateGochar(model,live).planets.Moon.longitude);
+ const fixed={...later,wall:'1990-01-01T10:00:00',clock:'manual',liveUTC:null};
+ assert.strictEqual(G.refreshGochar(fixed,now),fixed);assert.equal(G.calculateGochar(model,fixed).instant,'1990-01-01T04:30:00.000Z');
+ assert.equal(G.compareGochar(model,live).b.instant,'2027-01-09T13:00:00.000Z');
+});
+
+test('live Gochar distinguishes both occurrences of a repeated DST wall time',()=>{
+ const a=G.gocharAtNow({...options,tz:'America/New_York'},'2024-11-03T05:30:12Z'),b=G.gocharAtNow(a,'2024-11-03T06:30:12Z');
+ assert.equal(a.wall,b.wall);assert.notEqual(a.liveUTC,b.liveUTC);
+ assert.equal(G.calculateGochar(model,a).instant,'2024-11-03T05:30:12.000Z');
+ assert.equal(G.calculateGochar(model,b).instant,'2024-11-03T06:30:12.000Z');
+ assert.throws(()=>G.calculateGochar(model,{...b,clock:'manual',liveUTC:null}),/occurs twice/);
+});
+
 test('gochar resolves a chosen local instant, validates real dates and handles DST ambiguity',()=>{
  assert.equal(G.gocharInstant(options.wall,options.tz).toISOString(),'2026-12-09T13:00:00.000Z');
  assert.throws(()=>G.gocharInstant('2026-02-30T10:00','UTC'),/real date/);
