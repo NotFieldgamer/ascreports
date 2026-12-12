@@ -77,14 +77,14 @@ export async function createPDFDocument(model,sections,config,anchor){
       let cursors=[y,y];
       for(const section of cards){const height=cardHeight(section,'periods');let col=cursors[0]<=cursors[1]?0:1;if(cursors[col]+height>bottom){const other=1-col;if(cursors[other]+height<=bottom)col=other;else{newPage();cursors=[top,top];col=0;}}drawCard(section,'periods',margin+col*(column+gap),cursors[col],height);cursors[col]+=height+4;}
       y=Math.max(...cursors);
-    }else if(block.layout==='chart'){
+    }else if(block.layout==='chart'||block.layout==='strength'){
       const height=Math.max(...block.sections.map(section=>cardHeight(section,block.layout)));ensure(height+4);block.sections.forEach((section,i)=>drawCard(section,block.layout,margin+i*(column+gap),y,height));y+=height+4;
     }else{
-      const section=block.sections[0],table=displayTable(section),imageHeight=section.chakra?159:section.chart?93:0,titleHeight=split(section.title,width,11,true).length*4.4+2,bodyHeight=paragraphHeight(section,width),estimated=titleHeight+bodyHeight+imageHeight+tableHeight(table,width)+4;
+      const section=block.sections[0],table=displayTable(section),compact=section.compact===true,imageHeight=section.chakra?159:section.chart?93:0,titleHeight=split(section.title,width,11,true).length*4.4+2,bodyHeight=paragraphHeight(section,width),estimated=titleHeight+bodyHeight+imageHeight+tableHeight(table,width,{compact})+4;
       ensure(imageHeight||estimated<90?Math.min(estimated,bottom-top):titleHeight+bodyHeight+20);y=heading(section,margin,width,y);y=paragraphs(section,margin,width,y);
       if(section.chart){ensure(93);drawPDFChart(doc,section.chart,(210-90)/2,y,90,config.chartStyle||'north');y+=93;}
       if(section.chakra){ensure(159);drawPDFChakra(doc,section.chakra,(210-155)/2,y,155);y+=159;}
-      if(table.rows.length){const firstPage=doc.getNumberOfPages();doc.autoTable({...tableOptions(table,margin,width,y),didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber!==firstPage){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...purple);doc.text(split(section.title+' (continued)',width,7)[0],margin,15);}}});y=doc.lastAutoTable.finalY+5;}else y+=4;
+      if(table.rows.length){const firstPage=doc.getNumberOfPages();doc.autoTable({...tableOptions(table,margin,width,y,{compact}),didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber!==firstPage){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...purple);doc.text(split(section.title+' (continued)',width,7)[0],margin,15);}}});y=doc.lastAutoTable.finalY+5;}else y+=4;
     }
     await new Promise(resolve=>setTimeout(resolve,0));
   }

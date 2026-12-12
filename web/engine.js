@@ -321,7 +321,7 @@ export function validateOverrides(data) {
     if(!Array.isArray(list))throw new Error(key+' periods must be an array.');let last=-Infinity;
     for(const p of list){const start=typeof p.start==='number'?p.start:Date.parse(p.start),end=typeof p.end==='number'?p.end:Date.parse(p.end);if(!p.lord||!Number.isFinite(start)||!Number.isFinite(end)||start>=end||start<last)throw new Error('Dasha periods need a lord and ordered, non-overlapping start/end dates.');if(key==='vimshottari'&&!DASHA_ORDER.includes(p.lord))throw new Error('Vimshottari periods need valid planet names.');p.start=start;p.end=end;p.source='JHora / practitioner';last=end;}
   }
-  if(out.strengths)for(const [table,rows]of Object.entries(out.strengths)){if(!['shadbala','vimsopaka','bhava','ishtaKashta','pancha','harsha'].includes(table)||!Array.isArray(rows))throw new Error('Unknown strength table or invalid rows.');for(const row of rows){if(!row.name||typeof row.name!=='string'||Object.values(row).some(v=>typeof v==='object'))throw new Error('Strength rows need a name and plain values.');}}
+  if(out.strengths)for(const [table,rows]of Object.entries(out.strengths)){if(!['shadbala','vimsopaka','bhava','ishtaKashta','parasara','pancha','harsha'].includes(table)||!Array.isArray(rows))throw new Error('Unknown strength table or invalid rows.');for(const row of rows){if(!row.name||typeof row.name!=='string'||Object.values(row).some(v=>typeof v==='object'))throw new Error('Strength rows need a name and plain values.');}}
   if(out.ashtakavarga){const av=out.ashtakavarga;if(av.sav?.length){if(av.sav.length!==12)throw new Error('SAV needs twelve sign values.');av.sav.forEach(v=>checkNumber(v,0,57,'SAV'));}for(const [n,values]of Object.entries(av.bav||{})){if(!PLANETS.slice(0,7).includes(n)||!Array.isArray(values)||values.length!==12)throw new Error('Each BAV needs a classical planet and twelve values.');values.forEach(v=>checkNumber(v,0,9,'BAV'));}}
   if(out.kpCusps){if(!Array.isArray(out.kpCusps))throw new Error('KP cusps must be an array.');for(const c of out.kpCusps){if(!Number.isInteger(c.house)||c.house<1||c.house>12)throw new Error('Cusp house must be 1–12.');checkNumber(c.longitude,0,360,'Cusp longitude');if(!PLANETS.includes(c.subLord)||!PLANETS.includes(c.starLord))throw new Error('KP cusp star and sub lords need valid planet names.');}if(new Set(out.kpCusps.map(c=>c.house)).size!==out.kpCusps.length)throw new Error('KP cusp houses must be unique.');}
   if(out.upagrahas)for(const [k,v]of Object.entries(out.upagrahas))checkNumber(v,0,360,k);
@@ -345,7 +345,7 @@ export function coverage(model) {
     ['KP cusps',model.kpCusps?.length===12,'Calculated Placidus cusps with KP star/sub lords; unavailable near polar latitudes'],
     ['Shadbala',fullStrength('shadbala',PLANETS.slice(0,7),['total','rupas']),'Six-fold strength; no synthetic values'],
     ['Ishta / Kashta',fullStrength('ishtaKashta',PLANETS.slice(0,7),['ishta','kashta']),'Benefit / difficulty strength'],
-    ['Vimsopaka bala',fullStrength('vimsopaka',PLANETS.slice(0,7)),'Divisional dignity weights'],
+    ['Vimsopaka bala',fullStrength('vimsopaka',PLANETS),'Divisional dignity weights'],
     ['Bhava bala',fullStrength('bhava',Array.from({length:12},(_,i)=>'House '+(i+1)),['total']),'House strength'],
     ['Ashtakavarga',model.ashtakavarga?.sav?.length===12&&PLANETS.slice(0,7).every(p=>model.ashtakavarga?.bav?.[p]?.length===12),'Calculated SAV and all seven BAVs'],
     ['Varshaphal',true,'Solar-return chart calculated on demand for selected calendar years'],

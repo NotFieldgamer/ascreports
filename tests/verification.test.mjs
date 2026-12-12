@@ -42,7 +42,8 @@ test('actual-versus-reference audit exposes known discrepancies rather than hidi
   const audit=await jhoraComparison();
   assert.equal(audit.rows.filter(r=>r.area==='D-7'||r.area==='D-10'||r.area==='D-16').length,60);
   assert.ok(audit.rows.filter(r=>r.area==='D-7'||r.area==='D-10'||r.area==='D-16').every(r=>r.error===0));
-  assert.ok(audit.rows.some(r=>r.area==='drekkana'&&r.status==='Mismatch'));
+  assert.equal(audit.rows.filter(r=>r.area==='drekkana').length,21);
+  assert.ok(audit.rows.filter(r=>r.area==='drekkana').every(r=>r.error===0));
   assert.ok(audit.rows.some(r=>r.area==='cheshta'&&r.status==='Residual within regression bound'));
   assert.ok(audit.rows.some(r=>r.area==='mudda'&&Math.abs(r.error)>1&&r.status==='Residual within regression bound'));
   assert.ok(audit.sources.every(s=>/^[a-f0-9]{64}$/.test(s.sha256)));
