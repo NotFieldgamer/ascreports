@@ -1,6 +1,6 @@
 import createSwiss from '../vendor/swiss/wasm/swiss.mjs';
 import {installEphemeris} from './ephemeris.js';
-const DAY=86400000,JD0=2440587.5,BODIES={Sun:0,Moon:1,Mercury:2,Venus:3,Mars:4,Jupiter:5,Saturn:6,Rahu:11,Ketu:11};
+const DAY=86400000,JD0=2440587.5,BODIES={Sun:0,Moon:1,Mercury:2,Venus:3,Mars:4,Jupiter:5,Saturn:6,Uranus:7,Neptune:8,Pluto:9,Rahu:11,Ketu:11};
 const norm=x=>((x%360)+360)%360,jd=date=>+new Date(date)/DAY+JD0;
 export async function initializeSwiss({readData,onProgress=()=>{}}={}){
   const load=readData||async function(name,refresh=false){

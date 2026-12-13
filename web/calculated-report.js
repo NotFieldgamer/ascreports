@@ -3,6 +3,7 @@ import {SIGNS,SIGN_SHORT,PLANETS,LORDS,YEAR,formatDate,longitudeText,runningDash
 import {DASHA_CATALOG,systemEligibility} from './dashas.js';
 import {SPECIAL_NAMES,UPAGRAHA_NAMES} from './points.js';
 import {annualSections} from './annual-report.js';
+import {natalTableSection} from './natal-tables.js';
 
 export function calculatedReportSections(model,config,anchor){
   const result=[],add=(id,title,body)=>result.push({id,title,...body}),has=id=>config.widgets.includes(id);
@@ -15,6 +16,8 @@ export function calculatedReportSections(model,config,anchor){
     const imported=Object.entries(model.strengths).filter(([,rows])=>Array.isArray(rows)).flatMap(([key,rows])=>rows.filter(r=>r.source?.startsWith('JHora')).map(r=>[key,r.name,r.source,r.importedFields||'Supplied row']));if(imported.length)add('strength-sources','Strength override source register',{columns:['Table','Planet / house','Source','Imported fields'],rows:imported});
   }
   if(has('ashtakavarga')){const av=model.ashtakavarga;add('av','Ashtakavarga · calculated SAV and all BAVs',{paragraphs:[av.method,'Invariant check: seven BAV totals are 48/49/39/54/56/52/39; unreduced SAV sums to 337. Imported rows can differ and remain final.'],columns:['Table',...SIGN_SHORT,'Total'],rows:[['SAV',...av.sav,av.sav.reduce((a,b)=>a+b,0)],...PLANETS.slice(0,7).map(p=>[p,...av.bav[p],av.bav[p].reduce((a,b)=>a+b,0)])]});}
+  if(has('planets'))result.push(natalTableSection(model,'houses'));
+  if(has('kp'))result.push(natalTableSection(model,'kp'));
   if(has('kp'))add('kp','KP · calculated Placidus cusps and sub-lords',{paragraphs:[`KP ayanamsa ${model.kpAyanamsa.toFixed(6)}°. ${model.kpCusps.length===12?'Twelve cusps calculated or supplied.':'Placidus is unavailable at this latitude.'}`],columns:['House','Cusp longitude','Star lord','Sub lord','Source'],rows:model.kpCusps.map(r=>[r.house,longitudeText(r.longitude),r.starLord,r.subLord,r.source||'JHora / practitioner'])});
   if(has('special')){
     add('special','Calculated special lagnas & upagrahas',{paragraphs:[model.points.method],columns:['Point','Longitude','Source','Calculation time UTC'],rows:[...SPECIAL_NAMES.map(k=>[k,model.specials[k]!=null?longitudeText(model.specials[k]):'Unavailable',model.points.sources[k]||'Sunrise required','—']),...UPAGRAHA_NAMES.map(k=>[k,model.upagrahas[k]!=null?longitudeText(model.upagrahas[k]):'Unavailable',model.points.sources[k]||'Sunrise required',model.points.events[k]||'—'])]});

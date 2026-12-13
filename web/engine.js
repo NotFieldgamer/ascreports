@@ -119,9 +119,9 @@ export function ascendant(date,lat,lon,mode='Spica') {
 export function siderealLongitude(planet,date,mode='Spica',nodes='true',positionMode='true'){
   return ephemeris()?ephemeris().position(planet,date,mode,nodes,positionMode).longitude:norm(tropicalLongitude(planet,date,nodes,positionMode)-ayanamsa(date,mode));
 }
-export function positions(date,mode='Spica',withSpeed=true,nodes='true',positionMode='true') {
+export function positions(date,mode='Spica',withSpeed=true,nodes='true',positionMode='true',names=PLANETS) {
   const result={}; const aya=ayanamsa(date,mode);
-  for(const name of PLANETS) {
+  for(const name of names) {
     const computed=ephemeris()?.position(name,date,mode,nodes,positionMode),longitude=computed?.longitude??norm(tropicalLongitude(name,date,nodes,positionMode)-aya);
     // Use a short central interval: true nodes can briefly move direct.
     const interval=DAY/24,speed=withSpeed?(computed?.speed??angleDiff(tropicalLongitude(name,new Date(+new Date(date)+interval/2),nodes,positionMode),tropicalLongitude(name,new Date(+new Date(date)-interval/2),nodes,positionMode))*24):null;
@@ -237,9 +237,17 @@ export function runningDasha(periods,date) {
   return {md,ad,pd};
 }
 export function kpChain(longitude) {
-  const nak=nakshatra(longitude), i=DASHA_ORDER.indexOf(nak.lord);let part=nak.fraction*120,subLord=nak.lord;
-  for(let j=0;j<9;j++) {const p=DASHA_ORDER[(i+j)%9];if(part<DASHA_YEARS[p]){subLord=p;break;}part-=DASHA_YEARS[p];}
-  return {signLord:LORDS[signOf(longitude)],starLord:nak.lord,subLord};
+  if(!Number.isFinite(longitude))throw new Error('KP lord calculations need a finite longitude.');
+  const value=norm(longitude),epsilon=8*Number.EPSILON*360,index=Math.min(26,Math.floor((value+epsilon)/(40/3))),starLord=DASHA_ORDER[index%9];
+  const result={signLord:LORDS[signOf(value)],starLord};let start=index*40/3,width=40/3,parent=starLord;
+  for(const key of ['subLord','pratiSubLord','sookshmaSubLord','praanaSubLord','dehaSubLord']){
+    const first=DASHA_ORDER.indexOf(parent);let cursor=start;
+    for(let i=0;i<9;i++){
+      const lord=DASHA_ORDER[(first+i)%9],span=width*DASHA_YEARS[lord]/120,end=cursor+span;
+      if(value<end-epsilon||i===8){result[key]=lord;start=cursor;width=span;parent=lord;break;}cursor=end;
+    }
+  }
+  return result;
 }
 function daylight(profile,birth,solar) {
   if(!solar.available)return {isDay:null,sunrise:null,sunset:null,priorSunrise:null};
