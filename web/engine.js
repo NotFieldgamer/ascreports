@@ -273,10 +273,12 @@ export function conditionalDashas(model) {
 }
 export function createModel(profile,overrides={},options={}) {
   const calculation=calculationSettings(profile.calculation);profile={...profile,calculation};
-  const birth=options.instant?new Date(options.instant):validateProfile(profile);if(!Number.isFinite(+birth))throw new Error('Invalid chart instant.');
-  if(options.instant){const local=localParts(birth,profile.tz);profile={...profile,date:local.date,time:local.time,utcOffset:''};}
-  const planets=positions(birth,calculation.ayanamsa,true,calculation.nodes,calculation.positionMode);
-  planets.Ascendant={name:'Ascendant',longitude:ascendant(birth,+profile.lat,+profile.lon,calculation.ayanamsa),source:'Calculated',retrograde:false};
+  const derived=options.instant!=null,instant=derived?(typeof options.instant==='number'?options.instant:+new Date(options.instant)):+validateProfile(profile);
+  if(!Number.isFinite(instant))throw new Error('Invalid chart instant.');
+  const birth=new Date(Math.round(instant));
+  if(derived){const local=localParts(instant,profile.tz);profile={...profile,date:local.date,time:local.time,utcOffset:''};}
+  const planets=positions(instant,calculation.ayanamsa,true,calculation.nodes,calculation.positionMode);
+  planets.Ascendant={name:'Ascendant',longitude:ascendant(instant,+profile.lat,+profile.lon,calculation.ayanamsa),source:'Calculated',retrograde:false};
   for(const [name,longitude] of Object.entries(overrides.longitudes||{})) {if(POINTS.includes(name))planets[name]={...planets[name],longitude,source:'JHora / practitioner'};}
   for(const [name,motion]of Object.entries(overrides.motions||{}))if(planets[name])Object.assign(planets[name],{retrograde:motion==='retrograde',motionSource:'JHora / practitioner'});
   for(const p of Object.values(planets)){p.sign=signOf(p.longitude);p.degree=norm(p.longitude,30);const n=nakshatra(p.longitude);Object.assign(p,{nakshatraName:n.name,nakshatraIndex:n.index,pada:n.pada,starLord:n.lord});}
@@ -285,7 +287,7 @@ export function createModel(profile,overrides={},options={}) {
   for(const name of POINTS) if(overrides.vargas?.[1]?.[name]!=null) planets[name].sign=overrides.vargas[1][name];
   const specials={...overrides.specialLagnas};
   const phase=norm(planets.Moon.longitude-planets.Sun.longitude), yogaIndex=Math.floor(norm(planets.Sun.longitude+planets.Moon.longitude)/(40/3));
-  const model={profile,birth:birth.toISOString(),planets,vargas,arudhas:arudhas(vargas[1].signs,overrides.arudhas),karakas8:karakas(planets,true),karakas7:karakas(planets,false),specials,daylight:null,overrides,calculation,ephemeris:ephemeris()?.description||'Approximate legacy engine',ayanamsa:ayanamsa(birth,calculation.ayanamsa),kpAyanamsa:ayanamsa(birth,'KP'),panchang:{tithi:Math.floor(phase/12)+1,paksha:phase<180?'Shukla':'Krishna',yoga: yogaIndex+1,weekday:new Intl.DateTimeFormat('en',{timeZone:profile.tz,weekday:'long'}).format(birth)}};
+  const model={profile,birth:birth.toISOString(),instant,planets,vargas,arudhas:arudhas(vargas[1].signs,overrides.arudhas),karakas8:karakas(planets,true),karakas7:karakas(planets,false),specials,daylight:null,overrides,calculation,ephemeris:ephemeris()?.description||'Approximate legacy engine',ayanamsa:ayanamsa(instant,calculation.ayanamsa),kpAyanamsa:ayanamsa(instant,'KP'),panchang:{tithi:Math.floor(phase/12)+1,paksha:phase<180?'Shukla':'Krishna',yoga: yogaIndex+1,weekday:new Intl.DateTimeFormat('en',{timeZone:profile.tz,weekday:'long'}).format(birth)}};
   model.points=calculatePoints(model);model.daylight=daylight(profile,birth,model.points.solar);model.arudhas=model.points.vargaPoints[1].arudhas;model.arudhaLongitudes=model.points.arudhaLongitudes;model.specials=model.points.specials;model.upagrahas=model.points.upagrahas;
   model.calculatedStrengths=calculateStrengths(model);model.strengths=mergeStrengths(model.calculatedStrengths,overrides.strengths);
   const calculatedAV=calculateAshtakavarga(model);model.ashtakavarga={...calculatedAV,...overrides.ashtakavarga,sav:overrides.ashtakavarga?.sav?.length===12?overrides.ashtakavarga.sav:calculatedAV.sav,bav:{...calculatedAV.bav,...overrides.ashtakavarga?.bav}};

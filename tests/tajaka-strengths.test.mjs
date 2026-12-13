@@ -61,11 +61,12 @@ test('selected Tajaka years recalculate the solar return, day/night and strength
     const n=createModel({...profile,date}),instants=new Set(),scores=new Set();
     for(const year of [2025,2026,2027,2030]){
       const a=calculateAnnual(n,year,{mode}),m=a.model;
-      assert.equal(m.birth,new Date(a.start).toISOString());assert.equal(m.strengths.context.instant,m.birth);
+      assert.equal(m.birth,new Date(Math.round(a.start)).toISOString());assert.equal(m.instant,a.start);assert.equal(m.strengths.context.instant,m.birth);
       assert.equal(a.age,year-Number(date.slice(0,4)));assert.equal(a.returnInfo.mode,mode);
       assert.ok(a.end>a.start&&a.end-a.start>364*86400000&&a.end-a.start<367*86400000);
       const lon=instant=>mode==='tropical'?tropicalLongitude('Sun',instant,CAPTURE_RECIPE.nodes,CAPTURE_RECIPE.positionMode):siderealLongitude('Sun',instant,CAPTURE_RECIPE.ayanamsa,CAPTURE_RECIPE.nodes,CAPTURE_RECIPE.positionMode);
-      assert.ok(Math.abs(angleDiff(lon(m.birth),lon(n.birth)))<1e-6);
+      assert.ok(Math.abs(angleDiff(lon(a.returnInfo.rootInstant),lon(n.birth)))<1e-7);
+      assert.ok(a.start>=a.returnInfo.rootInstant-1&&a.start-a.returnInfo.rootInstant<=1001);
       assert.equal(m.strengths.harsha[0].dayNight,m.points.solar.isDay?5:0);
       assert.equal(annualReportRows(a).find(([k])=>k==='Annual calculation instant UTC')[1],m.birth);
       assert.ok(!Object.keys(m.overrides).length);instants.add(a.start);scores.add(JSON.stringify(m.strengths.pancha.map(r=>r.score)));

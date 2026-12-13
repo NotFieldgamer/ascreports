@@ -1,29 +1,42 @@
-// Historical mean-motion tables: B.V. Raman, Graha and Bhava Balas, Tables IV-IX.
-// Cross-checked against the numeric transcription in PyJHora (Sundar Sundaresan).
-// These are model constants, never birth-specific JHora reference values.
-const TABLES=[{"1":[0.9856,98.5602,265.6026,136.0265],"2":[1.9712,197.1205,171.2053,272.0531],"3":[2.9568,295.6808,76.808,48.0796],"4":[3.9424,34.2411,342.4106,184.1062],"5":[4.928,132.8013,248.0133,320.1327],"6":[5.9136,231.3616,153.6159,96.1593],"7":[6.8992,329.9218,59.2186,232.1868],"8":[7.8848,68.4821,324.8212,8.2124],"9":[8.8704,167.0424,230.4239,144.2389]},{"1":[0.9856,98.5602,265.6026,136.0265],"2":[1.9712,197.1205,171.2053,272.0531],"3":[2.9568,295.6808,76.808,48.0796],"4":[3.9424,34.2411,342.4106,184.1062],"5":[4.928,132.8013,248.0133,320.1327],"6":[5.9136,231.3616,153.6159,96.1593],"7":[6.8992,329.9218,59.2186,232.1868],"8":[7.8848,68.4821,324.8212,8.2124],"9":[8.8704,167.0424,230.4239,11.1442389]},{"1":[0.524,52.4,164.02,200.19],"2":[1.048,104.8,328.04,40.39],"3":[1.572,157.21,132.06,240.58],"4":[2.096,209.61,296.08,80.78],"5":[2.62,262.01,100.1,280.97],"6":[3.144,314.41,264.12,121.16],"7":[3.668,6.81,68.14,321.36],"8":[4.192,59.22,232.15,161.55],"9":[4.716,111.62,36.17,1.74]},{"1":[4.09,40.92,49.23,132.32,243.18],"2":[8.18,81.84,98.46,264.64,126.36],"3":[12.28,122.77,147.7,36.95,9.54],"4":[16.37,163.69,196.93,169.27,252.72],"5":[20.46,204.62,246.16,301.59,135.9],"6":[24.55,245.54,295.39,73.91,19.08],"7":[28.65,286.46,344.62,206.23,262.26],"8":[32.74,327.38,33.85,338.54,145.44],"9":[36.83,8.31,83.09,110.86,28.63]},{"1":[0.08,0.83,8.31,83.1,110.96],"2":[0.17,1.66,16.62,166.19,221.93],"3":[0.25,2.49,24.93,249.29,332.89],"4":[0.33,3.32,33.24,332.39,83.85],"5":[0.41,4.15,41.55,55.48,194.82],"6":[0.5,4.99,49.86,138.58,305.78],"7":[0.58,5.82,58.17,221.67,56.74],"8":[0.66,6.65,66.48,304.77,167.71],"9":[0.75,7.48,74.79,27.87,278.67]},{"1":[1.6,16.02,160.21,162.15,181.46],"2":[3.2,32.04,320.43,324.29,2.93],"3":[4.81,48.06,120.64,126.44,184.39],"4":[6.41,64.09,280.86,288.59,5.86],"5":[8.01,80.11,81.07,90.73,187.32],"6":[9.61,96.13,241.29,252.88,8.78],"7":[11.21,112.15,41.5,55.02,190.25],"8":[12.82,128.17,201.72,217.17,11.71],"9":[14.42,144.19,1.93,19.32,193.18]},{"1":[0.03,0.33,3.34,33.44,334.39],"2":[0.07,0.67,6.69,66.88,308.79],"3":[0.1,1,10.03,100.32,283.18],"4":[0.13,1.34,13.38,133.76,257.57],"5":[0.17,1.67,16.72,167.2,231.97],"6":[0.2,2.01,20.06,200.64,206.36],"7":[0.23,2.34,23.41,234.08,180.75],"8":[0.27,2.68,26.75,267.51,155.14],"9":[0.3,3.01,30.1,300.95,129.54]}];
+// Historical mean elements: Raman arts.94-107; epoch 1 January 1900.
+// The civil-clock packing used in JHora's bala arithmetic is documented at:
+// https://github.com/whym3/jhora-ai/blob/9ed359ea1ac826a56a1adcf0e53845468c437304/src/core/shadbala.ts
+// These are general model constants and arithmetic conventions, not fitted rows.
+import {localParts,utcDate} from './points.js';
 const norm=x=>((x%360)+360)%360;
-const epoch=Date.parse('1899-12-31T18:56:00Z'); // midnight at 76 E
-export function balaMeanLongitude(index,instant){
- const days=(+new Date(instant)-epoch)/86400000,whole=Math.floor(Math.abs(days)),digits=String(whole).padStart(5,'0').split('').reverse().map(Number),rows=TABLES[index],cols=rows[1].length;
- let motion=0;
- for(let k=0;k<digits.length;k++){
-  if(k>=5){motion+=digits[k]*Math.pow(10,k)*rows[1][0];continue;}
-  if(cols===4&&k===1)continue;
-  motion+=(rows[digits[k]]?.[cols===4?(k===0?0:k-1):k]||0);
- }
- if(cols===4)motion+=(rows[digits[1]]?.[0]||0)*10;
- motion+=(Math.abs(days)%1)*rows[1][0];
- // Raman art.103 and worked example48 specify 5 + .001*t for Venus.
- // The .0001 printed in the appendix heading is inconsistent with the main
- // formula; it introduced the repeated Venus Cheshta residual in our captures.
- const year=new Date(instant).getUTCFullYear()-1900,correction=index===3?6.67-.00133*year:index===4?-3.33-.0067*year:index===5?-5-.001*year:index===6?5+.001*year:0;
- return norm([257.4568,0,270.22,164,220.04,328.51,236.74][index]+(days<0?-motion:motion)+correction);
+const ELEMENTS=[
+ [257.4568,.98560265,0,0],null,[270.22,.524019,0,0],
+ [164,4.092318,6.67,-.00133],[220.04,.083096,-3.33,-.0067],
+ [328.51,1.602146,-5,-.001],[236.74,.033439,5,.001]
+];
+// dd.mm / hh.mm with fractional minutes retained (seconds are not rounded).
+export function balaPacked(value){
+ const magnitude=Math.abs(value),units=Math.floor(magnitude);
+ return Math.sign(value)*(units+(magnitude-units)*.6);
 }
-export function classicalCheshta(planet,instant,trueLongitude){
+export function balaMeanContext(instant,profile){
+ if(!profile||!Number.isFinite(+profile.lon))throw new Error('Cheshta needs the chart place and civil clock.');
+ const epoch=typeof instant==='number'?instant:+new Date(instant),p=localParts(epoch,profile.tz);
+ // The profile preserves a supplied civil UTC offset; derived charts instead
+ // use their own resolved local date/time. Neither changes the astronomy UTC.
+ const date=profile.date?.split('-').map(Number),clock=profile.time?.split(':').map(Number);
+ const year=date?.[0]??p.year,month=date?.[1]??p.month,day=date?.[2]??p.day;
+ const hour=clock?.[0]??p.hour,minute=clock?.[1]??p.minute,second=clock?.[2]??p.second;
+ const fraction=((epoch%1000)+1000)%1000/1000;
+ const hours=hour+minute/60+(second+(Number.isInteger(second)?fraction:0))/3600;
+ const civilDays=(+utcDate(year,month-1,day)-+utcDate(1900))/86400000;
+ return {days:civilDays+(balaPacked(hours)+(76-balaPacked(+profile.lon))/15)/24,years:year-1900};
+}
+export function balaMeanLongitude(index,instant,profile){
+ const elements=ELEMENTS[index];if(!elements)throw new Error('No classical mean element for this planet.');
+ const t=balaMeanContext(instant,profile);
+ return norm(elements[0]+elements[1]*t.days+elements[2]+elements[3]*t.years);
+}
+export function classicalCheshta(planet,instant,trueLongitude,profile){
  const index=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'].indexOf(planet);
  if(index<2)throw new Error('Use luminary arc strengths for Sun and Moon.');
- const sun=balaMeanLongitude(0,instant),mean=balaMeanLongitude(index,instant),inferior=index===3||index===5;
- const average=(trueLongitude+(inferior?sun:mean))/2;
- return Math.abs(norm((inferior?mean:sun)-average+180)-180)/3;
+ const sun=balaMeanLongitude(0,instant,profile),mean=balaMeanLongitude(index,instant,profile);
+ const inner=planet==='Mercury'||planet==='Venus';
+ const kendra=(inner?mean:sun)-(trueLongitude+(inner?sun:mean))/2;
+ return Math.abs(norm(kendra+180)-180)/3;
 }

@@ -12,7 +12,7 @@ for(const item of f.cases)test('JHora bala components across '+item.date,()=>{
   assert.ok(Math.abs(actual-expected)<=.011,`${f.planetOrder[i]} ${key}: ${actual}, JHora ${expected}`);
  }
  for(let i=0;i<7;i++){
-  assert.ok(Math.abs(m.strengths.shadbala[i].cheshta-item.pending.cheshta[i])<=.021,f.planetOrder[i]+' classical Cheshta');
+  assert.equal(m.strengths.shadbala[i].cheshta,item.pending.cheshta[i],f.planetOrder[i]+' classical Cheshta');
   assert.ok(Math.abs(m.strengths.shadbala[i].saptavargaja-item.pending.saptavargaja[i])<=.011,f.planetOrder[i]+' Saptavargaja');
   assert.equal(m.strengths.shadbala[i].drekkana,item.pending.drekkana[i],f.planetOrder[i]+' selected-D3 Drekkana');
  }

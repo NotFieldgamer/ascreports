@@ -3,7 +3,7 @@ import {calculationSettings,calculationRows} from './calculations.js';
 // The recipe recorded with the original comparison captures. Keep it explicit:
 // changing app defaults must never silently change the meaning of old evidence.
 export const CAPTURE_RECIPE=Object.freeze({ayanamsa:'Spica',positionMode:'true',dashaYear:'true-tropical',annualDashaSeed:'annual-chart',nodes:'true',d2:'us',d3:'us',d7:'reverse',d10:'reverse',d16:'revised',d24:'revised',d60:'aries-reverse',sunrise:'centre',specialSun:'instant',arudhas:'longitude',arudhaNodes:'stronger'});
-export const VERIFICATION_LIMIT='JHora comparison is partial. Sample agreement does not certify this person, this year, or every calculation. Small strength residuals, nonzero planetary war and dasha timing still need further verification.';
+export const VERIFICATION_LIMIT='JHora comparison is partial. Sample agreement does not certify this person, this year, or every calculation. Nonzero planetary war, remaining point digits and dasha timing still need further verification.';
 export function verificationData(model,config={}){
   const recipe=calculationSettings(model.calculation),differences=Object.keys(CAPTURE_RECIPE).filter(k=>recipe[k]!==CAPTURE_RECIPE[k]);
   const supplied=Object.keys(model.overrides||{}).length>0,manualReturn=!!config.annualUseReferenceTimes&&Object.values(config.annualReferenceTimes||{}).some(Boolean);
@@ -15,9 +15,9 @@ export function verificationData(model,config={}){
     ['Saptavargaja',sample(natalScope,'Three captured natal samples'),'21 values agree to displayed 0.01 virupa with the captured divisional recipe.'],
     ['Naisargika',sample(natalScope,'Captured native table agrees'),'Seven published decimal constants match the captured JHora column. Constants apply to every calculation instant.'],
     ['Ayana, Drik, Nathonnatha, Paksha, Abda, Masa, Hora',sample(natalScope,'Three captured natal samples'),'21 values per component compared to displayed 0.01 virupa. This does not certify Shadbala totals.'],
-    ['Cheshta','Known difference','Historic mean-motion calculation; captured residual up to 0.02 virupa.'],
+    ['Cheshta',sample(natalScope,'Three captured natal samples'),'Continuous historical mean elements and packed civil time; all 21 displayed values agree.'],
     ['Drekkana',sample(natalScope,'Three captured natal samples'),'All 21 values agree exactly. Strength follows the selected D3 sign relative to Rasi; traditional D3 reduces to the published ten-degree rule.'],
-    ['planetary war; Shadbala totals','Unresolved','War uses Raman arts.76–77: lower longitude wins, all pre-Ayana factors and fixed disc differences. A nonzero native capture is pending. Small total residuals remain.'],
+    ['planetary war; Shadbala totals','Unresolved','War uses Raman arts.76–77: lower longitude wins, all pre-Ayana factors and fixed disc differences. A nonzero native capture is pending. Captured zero-war Shadbala totals agree at displayed precision; this does not certify all births.'],
     ['Panchavargiya; Sahams',sample(annualScope,'Two captured annual samples'),'14 displayed strengths agree; 72 Sahams differ by less than 2 arcseconds.'],
     ['Varshesh','Not independently verified','Textbook example tested; no independent native Varshesh fixture.'],
     ['Mudda; Patyayini','Known timing differences','Captured timestamp residuals: Mudda up to about 70 s; Patyayini up to about 4.3 min. Regression limits are 90 s / 5 min, not exact parity.'],
@@ -25,7 +25,7 @@ export function verificationData(model,config={}){
     ['Harsha','Published example checked','Reproduces PVR textbook example 119. Venus joy house corrected to 5; independent native coverage remains incomplete.'],
     ['Bhava bala','Published formula checked','Raman sign-class directional steps and full positive Jupiter/Mercury aspects; other aspects weighted by one quarter. Equal bhava centres. Complete universal JHora parity is not established.'],
     ['Vimsopaka','Nine planets calculated','All four schemes retain exact weighted scores and unrounded percentages. The fixed nodal friendship convention matches private natal/annual captures to their recorded 0.005-point precision; it is separate from automatic nodal ownership.'],
-    ['Parasara rashmi / phala','Published formula checked','Separate ray scaling and arithmetic-mean phala, alongside Raman geometric-mean Ishta/Kashta. Small Cheshta residuals propagate into some results.'],
+    ['Parasara rashmi / phala','Published formula checked','Separate ray scaling and arithmetic-mean phala, alongside Raman geometric-mean Ishta/Kashta. Captured natal/annual values agree at recorded precision after the mean-motion correction; broader coverage remains incomplete.'],
     ['KP','Not fully verified','No comprehensive independent JHora coverage.']
   ].map(([area,status,limits])=>({area,status,limits}));
   return {schemaVersion:1,reference:'JHora 8 captures dated 2026-12-11',scope:'Synthetic Jaipur fixtures only; no reference values enter live calculations.',notice:VERIFICATION_LIMIT,calculation:recipe,annualMode:config.annualMode||'tropical',capturedCalculation:CAPTURE_RECIPE,capturedAnnualMode:'tropical',recipeDifferences:differences,suppliedValuesPresent:supplied,manualReturnEnabled:manualReturn,groups};

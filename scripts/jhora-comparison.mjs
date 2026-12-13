@@ -18,18 +18,18 @@ export async function jhoraComparison(){
     const model=createModel({name:'Synthetic strength comparison',...strength.location,date:c.date,time:c.time,calculation:CAPTURE_RECIPE});
     for(const key of ['ayana','drik','nathonnatha','paksha','abda','masa','hora','saptavargaja','drekkana','cheshta'])for(const [i,planet]of strength.planetOrder.entries()){
       const expected=(c[key]||c.pending[key])[i],actual=model.strengths.shadbala[i][key];
-      row(c.date+' '+c.time,key,planet,expected,actual,'virupa',actual-expected,.005,key==='cheshta'?.021:.005);
+      row(c.date+' '+c.time,key,planet,expected,actual,'virupa',actual-expected,.005);
     }
   }
   const fullStrength=await load('jhora-synthetic.json'),fullModel=createModel({...fullStrength.profile,calculation:CAPTURE_RECIPE});
   for(const planet of strength.planetOrder)for(const [i,component]of fullStrength.shadbalaColumns.entries()){
     const expected=fullStrength.shadbalaPending[planet][i],actual=fullModel.strengths.shadbala.find(r=>r.name===planet)[component];
-    row(fullStrength.profile.date+' '+fullStrength.profile.time,'Shadbala '+component,planet,expected,actual,'virupa',actual-expected,.005,component==='cheshta'?.021:.005);
+    row(fullStrength.profile.date+' '+fullStrength.profile.time,'Shadbala '+component,planet,expected,actual,'virupa',actual-expected,.005);
   }
   const annual=await load('jhora-annual.json');
   for(const c of annual.cases){
     const sample=c.date+' '+c.time+' → '+c.year,natal=createModel({name:'Synthetic annual comparison',...annual.location,date:c.date,time:c.time,calculation:CAPTURE_RECIPE}),a=calculateAnnual(natal,c.year,{mode:'tropical'});
-    row(sample,'Annual return','UTC',c.returnUTC,new Date(a.start).toISOString(),'seconds',(a.start-Date.parse(c.returnUTC))/1000,1);
+    row(sample,'Annual return','UTC',c.returnUTC,new Date(Math.round(a.start)).toISOString(),'seconds',(a.start-Date.parse(c.returnUTC))/1000,.5);
     for(const n of [7,10,16])for(const [i,p]of annual.order.entries()){
       const expected=c['d'+n][i],actual=SIGN_SHORT[a.model.vargas[n].signs[p]];row(sample,'D-'+n,p,expected,actual,'sign',expected===actual?0:1,0);
     }

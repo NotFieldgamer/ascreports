@@ -19,7 +19,7 @@ export function equalHouseBoundaries(ascendant,bodies){
 }
 export function natalTables(model){
   if(cache.has(model))return cache.get(model);
-  const extras=positions(model.birth,model.calculation.ayanamsa,true,model.calculation.nodes,model.calculation.positionMode,OUTER_PLANETS),bodies={...model.planets,...extras};
+  const extras=positions(model.instant??model.birth,model.calculation.ayanamsa,true,model.calculation.nodes,model.calculation.positionMode,OUTER_PLANETS),bodies={...model.planets,...extras};
   const houses=equalHouseBoundaries(model.planets.Ascendant.longitude,bodies),kp=[...POINTS,...OUTER_PLANETS].map(name=>({name,kind:'body',longitude:bodies[name].longitude,...kpChain(bodies[name].longitude)}));
   for(const row of houses)kp.push({name:ordinal(row.house)+' house',kind:'cusp',house:row.house,longitude:row.cusp,...kpChain(row.cusp)});
   const result={bodies,extras,houses,kp,ayanamsa:model.calculation.ayanamsa,houseMethod:'Equal 30-degree houses; Lagna at the centre; starts included and ends excluded.'};cache.set(model,result);return result;

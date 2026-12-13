@@ -70,8 +70,9 @@ test('Vighati advances five degrees per minute and uses the selected solar base'
 });
 test('tropical return is the default and still produces sidereal charts',()=>{
   const a=A.calculateAnnual(m,2030);assert.equal(a.returnInfo.mode,'tropical');
-  near(E.tropicalLongitude('Sun',new Date(a.start)),E.tropicalLongitude('Sun',m.birth),1e-7);
-  near(a.model.planets.Sun.longitude,E.siderealLongitude('Sun',new Date(a.start),a.model.calculation.ayanamsa),1e-9);
+  near(E.tropicalLongitude('Sun',a.returnInfo.rootInstant),E.tropicalLongitude('Sun',m.birth),1e-7);
+  assert.ok(a.start>=a.returnInfo.rootInstant-1&&a.start-a.returnInfo.rootInstant<=1001);
+  near(a.model.planets.Sun.longitude,E.siderealLongitude('Sun',a.start,a.model.calculation.ayanamsa),1e-9);
   assert.notEqual(a.start,A.calculateAnnual(m,2030,{mode:'sidereal'}).start);
   assert.throws(()=>A.solarReturn(m,2030,'invalid'),/timing/);
 });

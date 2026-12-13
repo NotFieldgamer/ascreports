@@ -15,21 +15,30 @@ export function localParts(instant,tz){
 export function utcDate(year,month=0,day=1,hour=0,minute=0,second=0){const d=new Date(0);d.setUTCFullYear(year,month,day);d.setUTCHours(hour,minute,second,0);return d;}
 function weekday(instant,tz){const p=localParts(instant,tz);return utcDate(p.year,p.month-1,p.day).getUTCDay();}
 export function solarContext(instant,profile){
-  const A=globalThis.Astronomy,date=new Date(instant),observer=new A.Observer(+profile.lat,+profile.lon,0);
+  const A=globalThis.Astronomy,timestamp=typeof instant==='number'?instant:+new Date(instant),date=new Date(timestamp),observer=new A.Observer(+profile.lat,+profile.lon,0);
   const settings=calculationSettings(profile.calculation);
   const find=(direction,limit)=>{
-    if(ephemeris()){
-      let start=+date+(limit<0?-2*DAY:0),found=null;
-      for(let i=0;i<4;i++){const next=ephemeris().riseSet(start,+profile.lat,+profile.lon,direction,settings.sunrise,settings.positionMode);if(next==null||next>+date+(limit>0?2*DAY:0))break;found=new Date(next);if(limit>0)break;start=next+1000;}
-      return found;
-    }
     return (settings.sunrise==='centre'?A.SearchAltitude('Sun',observer,direction,date,limit,0):A.SearchRiseSet('Sun',observer,direction,date,limit))?.date;
   };
-  const previousRise=find(1,-2),nextRise=find(1,2),previousSet=find(-1,-2),nextSet=find(-1,2);
+  let previousRise,nextRise,previousSet,nextSet;
+  if(ephemeris()){
+    // Preserve the reference program's event-search anchors. Swiss rise/set
+    // interpolation can return slightly different subsecond instants when the
+    // search starts elsewhere, which fast special lagnas amplify.
+    const event=(from,direction)=>ephemeris().riseSet(from,+profile.lat,+profile.lon,direction,settings.sunrise,settings.positionMode);
+    nextRise=event(timestamp,1);
+    if(nextRise!=null){
+      previousRise=event(nextRise-1.5*DAY,1);
+      if(previousRise!=null){
+        const sunset=event(previousRise,-1),priorSet=event(previousRise-1.2*DAY,-1);
+        if(sunset!=null){previousSet=timestamp<sunset?priorSet:sunset;nextSet=timestamp<sunset?sunset:event(nextRise,-1);}
+      }
+    }
+  }else{previousRise=find(1,-2);nextRise=find(1,2);previousSet=find(-1,-2);nextSet=find(-1,2);}
   if(!previousRise||!nextRise||!previousSet||!nextSet)return {available:false,reason:'Sunrise / sunset is absent within two days at this latitude; time-derived points require a supplied convention.'};
   const isDay=+previousRise>+previousSet,start=isDay?previousRise:previousSet,end=isDay?nextSet:nextRise;
-  const dayLord=WEEK[weekday(previousRise,profile.tz)],elapsed=(+date-+previousRise)/60000;
-  const fraction=Math.min(1,Math.max(0,(+date-+start)/(+end-+start))),horaNumber=Math.max(0,Math.floor(elapsed/60));
+  const dayLord=WEEK[weekday(previousRise,profile.tz)],elapsed=(timestamp-+previousRise)/60000;
+  const fraction=Math.min(1,Math.max(0,(timestamp-+start)/(+end-+start))),horaNumber=Math.max(0,Math.floor(elapsed/60));
   const horaLord=HORA[norm(HORA.indexOf(dayLord)+horaNumber,7)];
   return {available:true,isDay,previousRise:+previousRise,nextRise:+nextRise,previousSet:+previousSet,nextSet:+nextSet,start:+start,end:+end,elapsedMinutes:elapsed,fraction,dayLord,weekday:WEEK.indexOf(dayLord),horaLord,horaNumber:horaNumber+1,dayHours:(isDay?+nextSet-+previousRise:+previousSet-+previousRise)/3600000};
 }
@@ -49,10 +58,10 @@ export function varnadaSign(ascSign,horaSign){
 }
 export function calculatePoints(model){
   const settings=calculationSettings(model.profile.calculation);
-  const p=model.planets,c=model.vargas[1].signs,solar=solarContext(model.birth,model.profile),specials={},upagrahas={},events={},sources={};
-  const at=time=>ascendant(new Date(time),+model.profile.lat,+model.profile.lon,settings.ayanamsa);
+  const p=model.planets,c=model.vargas[1].signs,solar=solarContext(model.instant??model.birth,model.profile),specials={},upagrahas={},events={},sources={};
+  const at=time=>ascendant(time,+model.profile.lat,+model.profile.lon,settings.ayanamsa);
   if(solar.available){
-    const sunriseSun=siderealLongitude('Sun',new Date(solar.previousRise),settings.ayanamsa,settings.nodes,settings.positionMode),solarBase=settings.specialSun==='instant'?p.Sun.longitude:sunriseSun;
+    const sunriseSun=siderealLongitude('Sun',solar.previousRise,settings.ayanamsa,settings.nodes,settings.positionMode),solarBase=settings.specialSun==='instant'?p.Sun.longitude:sunriseSun;
     for(const [name,rate]of [['Bhava',.25],['Hora',.5],['Ghatika',1.25],['Vighati',5]])specials[name]=norm(solarBase+solar.elapsedMinutes*rate);
     specials.Varnada=varnadaSign(c.Ascendant,signOf(specials.Hora))*30+p.Ascendant.degree;
     specials.Pranapada=norm(p.Sun.longitude+solar.elapsedMinutes*5+[0,240,120][c.Sun%3]);

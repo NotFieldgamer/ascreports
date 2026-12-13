@@ -1,7 +1,7 @@
 import createSwiss from '../vendor/swiss/wasm/swiss.mjs';
 import {installEphemeris} from './ephemeris.js';
 const DAY=86400000,JD0=2440587.5,BODIES={Sun:0,Moon:1,Mercury:2,Venus:3,Mars:4,Jupiter:5,Saturn:6,Uranus:7,Neptune:8,Pluto:9,Rahu:11,Ketu:11};
-const norm=x=>((x%360)+360)%360,jd=date=>+new Date(date)/DAY+JD0;
+const norm=x=>((x%360)+360)%360,epoch=date=>typeof date==='number'?date:+new Date(date),jd=date=>epoch(date)/DAY+JD0;
 export async function initializeSwiss({readData,onProgress=()=>{}}={}){
   const load=readData||async function(name,refresh=false){
     const url=new URL('./ephemeris/'+name,import.meta.url).href;
@@ -23,21 +23,21 @@ export async function initializeSwiss({readData,onProgress=()=>{}}={}){
   const out=wasm._malloc(48),err=wasm._malloc(256),star=wasm._malloc(256),ayaPtr=wasm._malloc(8),cusps=wasm._malloc(13*8),axes=wasm._malloc(10*8),geo=wasm._malloc(24),event=wasm._malloc(80);
   const read=(ptr,n)=>Array.from(wasm.HEAPF64.subarray(ptr/8,ptr/8+n)),clear=()=>{wasm.HEAPU8[err]=0;},sid=call('swe_set_sid_mode',null,['number','number','number']);
   const memo=new Map(),cached=(key,fn)=>{if(memo.has(key))return memo.get(key);const value=fn();if(memo.size>20000)memo.clear();memo.set(key,value);return value;};
-  function calc(body,date,flags=0){return cached(['p',body,+new Date(date),flags].join('/'),()=>{clear();const result=wasm._swe_calc_ut(jd(date),body,2|256|flags,out,err);
+  function calc(body,date,flags=0){return cached(['p',body,epoch(date),flags].join('/'),()=>{clear();const result=wasm._swe_calc_ut(jd(date),body,2|256|flags,out,err);
     if(result<0)throw Error(wasm.UTF8ToString(err)||'Ephemeris calculation failed.');
     if((result&7)!==2)throw Error('Precise ephemeris data is unavailable for this date; an approximate fallback was refused.');
     return read(out,6);
   });}
-  function ayanamsa(date,mode='Spica'){return cached(['a',+new Date(date),mode].join('/'),()=>{clear();if(mode==='Spica'){
+  function ayanamsa(date,mode='Spica'){return cached(['a',epoch(date),mode].join('/'),()=>{clear();if(mode==='Spica'){
     wasm.stringToUTF8('Spica',star,256);const result=wasm._swe_fixstar_ut(star,jd(date),2|16|64,out,err);if(result<0)throw Error(wasm.UTF8ToString(err));return norm(read(out,1)[0]-180);
   }sid(mode==='KP'?5:1,0,0);const result=wasm._swe_get_ayanamsa_ex_ut(jd(date),2|64,ayaPtr,err);if(result<0)throw Error(wasm.UTF8ToString(err));return read(ayaPtr,1)[0];});}
-  function houses(date,lat,lon,mode='Spica',system='E'){return cached(['h',+new Date(date),lat,lon,mode,system].join('/'),()=>{
+  function houses(date,lat,lon,mode='Spica',system='E'){return cached(['h',epoch(date),lat,lon,mode,system].join('/'),()=>{
     const result=wasm._swe_houses_ex(jd(date),0,lat,lon,system.charCodeAt(0),cusps,axes);if(result<0)return null;
     const a=ayanamsa(date,mode),x=read(axes,10);return {ascendant:norm(x[0]-a),midheaven:norm(x[1]-a),armc:x[2],cusps:read(cusps,13).slice(1).map(l=>norm(l-a))};
   });}
   function riseSet(date,lat,lon,direction,definition='centre',positionMode='true'){
     for(let i=0;i<3;i++)wasm.HEAPF64[geo/8+i]=[lon,lat,0][i];clear();
-    const flags=(direction===1?1:2)|(definition==='centre'?256|512:0),result=wasm._swe_rise_trans(jd(date),0,0,2|(positionMode==='true'?16:0),flags,geo,1013.25,20,event,err);
+    const flags=(direction===1?1:2)|(definition==='centre'?256|512:0),result=wasm._swe_rise_trans(jd(date),0,0,2|(positionMode==='true'?16:0),flags,geo,0,0,event,err);
     if(result===-2)return null;if(result<0)throw Error(wasm.UTF8ToString(err));return (read(event,1)[0]-JD0)*DAY;
   }
   const provider={id:'swiss-2015-de431',version,description:'Swiss Ephemeris '+version+' · JPL DE431 · no Moshier fallback',ayanamsa,houses,riseSet,
