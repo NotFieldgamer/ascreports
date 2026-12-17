@@ -1,7 +1,9 @@
-import {calculationRows,CALCULATION_PRECISION} from './calculations.js';
+import {calculationLabel,calculationRows,CALCULATION_PRECISION} from './calculations.js';
 import {verificationSection} from './verification.js';
 import {calculatedReportSections} from './calculated-report.js';
 import {dataReportConfig} from './report-options.js';
+import {kpOccupation,kpReportSections,reportChartConfig,reportChartModel} from './report-zodiacs.js';
+import {findGocharIngresses} from './gochar.js';
 import {chartPlanetStatus,chartPlacementText,PLANET_STATUS_LEGEND,SIGNS,SIGN_SHORT,LORDS,PLANETS,POINTS,VARGAS,DAY,YEAR,norm,houseFrom,signOf,dignity,grahaTargets,rasiAspects,argala,coverage,runningDasha,transitSnapshot,monthlyTransits,formatDate,longitudeText,kpChain,positions} from './engine.js';
 export const SYSTEMS = [
   {id:'raman',name:'B.V. Raman',short:'Raman',tag:'Parashari',color:'#6457a1'},
@@ -82,11 +84,7 @@ export function systemReading(model,id,topic,anchor) {
   if(id==='lalkitab')return `House inventory for practitioner review: ${PLANETS.filter(p=>houseFrom(c[p],c.Ascendant)===topic.house).join(', ')||'No planet'} in house ${topic.house}. House-based Lal Kitab conclusions and remedies require a supplied, reviewed Lal Kitab method. No automatic remedy is asserted.`;
   return `No applicable U.K. Jha rule or source passage supplied for ${topic.name.toLowerCase()}. Keep this section separate; add a practitioner note when a specific method applies.`;
 }
-export function kpOccupation(lon,cusps) {
-  const sorted=[...cusps].sort((a,b)=>a.house-b.house);
-  for(let i=0;i<sorted.length;i++){const start=sorted[i].longitude,end=sorted[(i+1)%sorted.length].longitude;if(norm(lon-start)<norm(end-start))return sorted[i].house;}
-  return 'unresolved';
-}
+export {kpOccupation};
 export function transitNarrative(model,snapshot) {
   const c=model.vargas[1].signs,pl=snapshot.planets,run=runningDasha(model.dashas.vimshottari,snapshot.date),points=[['Moon',c.Moon],['Lagna',c.Ascendant],...(run?[['running MD '+run.md.lord,c[run.md.lord]]]:[])];
   return points.map(([name,sign])=>{const hits=['Jupiter','Saturn','Rahu','Mars'].filter(p=>pl[p].sign===sign||grahaTargets(p,pl[p].sign).includes(sign));return `${name} (${SIGNS[sign]}): Saturn H${houseFrom(pl.Saturn.sign,sign)}, Rahu H${houseFrom(pl.Rahu.sign,sign)}, Mars H${houseFrom(pl.Mars.sign,sign)}; ${hits.length>=3?'triple-or-greater':hits.length===2?'double':hits.length===1?'single':'no counted'} conjunction/aspect impact${hits.length?' from '+hits.join(', '):''}.`;}).join(' ');
@@ -115,29 +113,69 @@ export function clientSummary(model,anchor,custom='') {
 }
 function baseReportTables(model,config,anchor){
   const cap=coverage(model),c=model.vargas[1].signs,sections=[],has=id=>config.widgets.includes(id),add=(id,title,body)=>sections.push({id,title,...body});
+  const zodiac=calculationLabel('ayanamsa',model.calculation.ayanamsa);
   add('coverage','Birth details & calculation sources',{paragraphs:[`Birth: ${model.profile.date} ${model.profile.time} · ${model.profile.place} · ${model.profile.tz}${model.profile.utcOffset!==''&&model.profile.utcOffset!=null?' · UTC override '+model.profile.utcOffset:''}. Coordinates ${model.profile.lat}, ${model.profile.lon}. UTC: ${model.birth}.`,`${model.ephemeris}; ${model.calculation.nodes} nodes; ${model.calculation.ayanamsa} ayanamsa ${model.ayanamsa.toFixed(6)}°, KP ${model.kpAyanamsa.toFixed(6)}°; whole-sign Parashari houses. Supplied values take priority. Missing: ${cap.missing.map(x=>x.name).join(', ')||'none'}.`],columns:['Data group','Status','Source / coverage'],rows:cap.checks.map(x=>[x.name,x.ready?'Available':'Missing',x.effect])});
   if(has('planets')){
-    add('planets','Planetary positions & Panchang',{paragraphs:[`Tithi ${model.panchang.tithi} · ${model.panchang.paksha} paksha · ${model.panchang.weekday} · Yoga index ${model.panchang.yoga}. ${PLANET_STATUS_LEGEND}`],columns:['Point','Sidereal longitude','D-1 sign','Nakshatra / pada','D-9','Motion / dignity','Source'],rows:POINTS.map(p=>{const pl=model.planets[p];return [p,longitudeText(pl.longitude),SIGNS[c[p]],`${pl.nakshatraName} · ${pl.pada}`,SIGNS[model.vargas[9].signs[p]],chartPlanetStatus(model.vargas[1],p).text,pl.source];})});
+    add('planets',zodiac+' · planetary positions & Panchang',{paragraphs:[`Tithi ${model.panchang.tithi} · ${model.panchang.paksha} paksha · ${model.panchang.weekday} · Yoga index ${model.panchang.yoga}. ${PLANET_STATUS_LEGEND}`],columns:['Point','Sidereal longitude','D-1 sign','Nakshatra / pada','D-9','Motion / dignity','Source'],rows:POINTS.map(p=>{const pl=model.planets[p];return [p,longitudeText(pl.longitude),SIGNS[c[p]],`${pl.nakshatraName} · ${pl.pada}`,SIGNS[model.vargas[9].signs[p]],chartPlanetStatus(model.vargas[1],p).text,pl.source];})});
     add('houses','D-1 · house and lord inventory',{columns:['House','Sign','Lord','Occupants'],rows:Array.from({length:12},(_,i)=>{const sign=norm(c.Ascendant+i,12);return [i+1,SIGNS[sign],LORDS[sign],PLANETS.filter(p=>c[p]===sign).join(', ')||'None'];})});
   }
-  if(has('charts'))for(const id of config.charts){const v=VARGAS.find(v=>v.id===id);add('chart-'+id,`D-${id} · ${v.name}`,{layout:'chart',chart:{...model.vargas[id],style:config.chartStyle||'north'},paragraphs:[`Source: ${model.vargas[id].source}. Attribution: ${v.person}.`],columns:['Point',...POINTS],rows:[['Sign',...POINTS.map(p=>chartPlacementText(model.vargas[id],p))]]});}
+  if(has('charts'))for(const id of config.charts){const v=VARGAS.find(v=>v.id===id);add('chart-'+id,`${zodiac} · D-${id} ${v.name}`,{layout:'chart',chart:{...model.vargas[id],style:config.chartStyle||'north'},paragraphs:[`Source: ${model.vargas[id].source}. Attribution: ${v.person}.`],columns:['Point',...POINTS],rows:[['Sign',...POINTS.map(p=>chartPlacementText(model.vargas[id],p))]]});}
   if(has('references'))for(const t of TOPICS){const r=topicReading(model,t);add('reference-'+t.id,t.name+' · Rasi & varga references',{columns:['Chart / reference','Target sign','Lord','Lord house','Benefic contacts','Malefic contacts'],rows:[...r.refs.map(x=>['D-1 / '+x.name,SIGNS[x.target],x.lord,x.placement,x.support.join(', ')||'—',x.pressure.join(', ')||'—']),...r.vargaRefs.map(x=>['D-'+t.varga+' / '+x.name,SIGNS[x.target],x.lord,x.placement,x.support.join(', ')||'—',x.pressure.join(', ')||'—'])]});}
   if(has('jaimini')){
     const j=jaiminiDetails(model);
     add('jaimini','Jaimini · seven and eight karakas',{columns:['Karaka (8)','Planet','Adjusted degree','Karaka (7)'],rows:model.karakas8.map(k=>[k.karaka,k.name,k.degree.toFixed(5),model.karakas7.find(x=>x.name===k.name)?.karaka||'—'])});
     add('jaimini-points','Jaimini · reference points',{columns:['Point / reference','Value'],rows:[['Karakamsa',SIGNS[j.karakamsa]],['Badhaka',SIGNS[j.badhaka]],['Sun from AL','H'+j.status.sun],['AK from AL',j.status.ak+' · H'+j.status.akHouse],['AmK',j.status.amk],['Varnada',j.status.varnada==null?'Unavailable':SIGNS[j.status.varnada]],['AK unobstructed argala',j.akArgala.map(x=>'H'+x.support).join(', ')||'None']]});
-    add('arudhas','Arudha padas & Lagna argala',{columns:['Pada','Sign','Argala house','Planets','Blocking house / planets','Result'],rows:[...Object.entries(model.arudhas).map(([k,v])=>[k,SIGNS[v],'','','','']),...j.argala.map(x=>['Lagna','',x.support,x.planets.join(', ')||'—',x.obstruction+' / '+(x.blockers.join(', ')||'—'),x.status])]});
+    add('arudhas','Arudha padas',{
+      compact:true, columns:['Pada','Sign','Name / cross-reference'],
+      rows:[...Object.entries(model.arudhas).map(([k,v])=>[k,SIGNS[v],k==='UL'?'Upapada (A12)':k==='AL'?'Arudha Lagna (A1)':'']),['A12',SIGNS[model.arudhas.UL],'12th-house pada (UL)']]
+    });
+    const references=[
+      ['Lagna',c.Ascendant],['Moon',c.Moon],['Karakamsa',j.karakamsa],
+      ...Object.entries(model.arudhas),['A12',model.arudhas.UL],
+      ...model.karakas8.map(k=>[`${k.karaka} (${k.name}, 8K)`,c[k.name]]),
+      ...model.karakas7.map(k=>[`${k.karaka} (${k.name}, 7K)`,c[k.name]]),
+      ...Object.entries(model.specials).map(([name,longitude])=>[name+' Lagna',signOf(longitude)])
+    ];
+    add('argala','Argala by Lagna, Moon, pada, karaka and special point',{
+      compact:true,
+      paragraphs:['References sharing a sign share its four Argala tests. Counts compare the planets in the supporting and blocking houses. Equal nonzero counts are balanced / obstructed.'],
+      columns:['Reference sign','References','Argala house / planets','Blocking house / planets','Result'],
+      rows:SIGNS.flatMap((sign,index)=>{
+        const labels=references.filter(([,s])=>s===index).map(([name])=>name);
+        return labels.length?argala(c,index).map((row,i)=>[
+          sign,i===0?labels.join(', '):'',`H${row.support} / ${row.planets.join(', ')||'None'}`,
+          `H${row.obstruction} / ${row.blockers.join(', ')||'None'}`,row.status
+        ]):[];
+      })
+    });
     for(const id of [1,9,12,7,30]){const details=jaiminiDetails(model,id);add('drishti-'+id,'D-'+id+' · rasi drishti',{columns:['Point','Sign','Aspected signs'],rows:details.aspects.map(x=>[x.name,SIGNS[x.sign],x.targets.map(s=>SIGNS[s]).join(', ')])});}
   }
-  if(has('kp')&&model.kpCusps.length===12){const kp=Object.keys(model.overrides.longitudes||{}).length?model.planets:positions(model.birth,'KP',false,model.calculation.nodes);add('kp-significators','KP · planet significator register',{columns:['Planet','Star lord','Occupied cusp house','Owned cusp houses'],rows:PLANETS.map(p=>[p,kpChain(kp[p].longitude).starLord,kpOccupation(kp[p].longitude,model.kpCusps),model.kpCusps.filter(x=>LORDS[signOf(x.longitude)]===p).map(x=>x.house).join(', ')||'None'])});}
   if(has('transits')){
     const t=transitSnapshot(model,anchor);add('matrix','Natal varga matrix · one Rasi transit row',{paragraphs:[`Reference ${anchor}. Transit positions remain Rasi; divisional placements are natal.`],columns:['Chart',...POINTS],rows:[['TRANSIT · '+anchor,'—',...PLANETS.map(p=>SIGN_SHORT[t.planets[p].sign])],...VARGAS.map(v=>['D-'+v.id,...POINTS.map(p=>chartPlacementText(model.vargas[v.id],p))])]});
     add('transit-points','Rasi transits · Jaimini point contacts',{columns:['Point / house','Natal sign','Transit conjunctions / aspects'],rows:[...t.hits.map(h=>[h.name,SIGNS[h.sign],h.hits.join(', ')||'—']),...t.pressure.slice(0,4).map(p=>['H'+p.house,SIGNS[p.sign],p.planets.join(', ')])]});
   }
   if(has('systems')){
-    const settings={raman:['Parashari','vimshottari','Lagna / Moon; selected vargas'],rath:['8 karakas','narayana','AL, UL, karakamsa, argala, rasi drishti'],rgrao:['Natural karakas',null,'Same-sign, trinal and opposite-sign combinations'],kp:['KP cusps','vimshottari','Star lord, occupation, ownership; cusp sub-lords'],knrao:['7 karakas','chara','Vimshottari, Yogini and Chara'],lalkitab:['House inventory',null,'D-1 house occupants'],ukjha:['Practitioner-supplied method',null,'No rule/source supplied']};
-    add('system-settings','System reference settings',{columns:['System','Convention','Period at reference date','Data register'],rows:SYSTEMS.filter(s=>(config.systems||SYSTEMS.map(x=>x.id)).includes(s.id)).map(s=>{const [scheme,id,register]=settings[s.id],r=id?runningDasha(model.dashas[id],anchor):null;return [s.name,scheme,r?[r.md.lord,r.ad?.lord,r.pd?.lord].filter(Boolean).join(' / '):'Not used / supplied',register];})});
-    if((config.systems||['rgrao']).includes('rgrao'))add('nadi-combinations','Nadi · natal combination inventory',{columns:['Planet','Sign','Same sign','Trinal links','Opposite sign','Direction'],rows:nadiCombinations(model).map(r=>[r.name,r.sign,r.same.join(', ')||'None',r.trinal.join(', ')||'None',r.opposed.join(', ')||'None',r.direction])});
+    const settings={raman:['Parashari','vimshottari','Lagna / Moon; selected vargas'],rath:['8 karakas','narayana','AL, UL, karakamsa, argala, rasi drishti'],rgrao:['Natural karakas',null,'Same-sign, trinal and opposite-sign combinations'],kp:['Krishnamurti / Placidus',null,'Star lord, occupation, ownership and cusp sub-lords'],knrao:['7 karakas','chara','Vimshottari, Yogini and Chara'],lalkitab:['House inventory',null,'D-1 house occupants']};
+    const enabled=SYSTEMS.filter(s=>s.id in settings&&(!config.systems||config.systems.includes(s.id)));
+    add('system-settings','System reference settings',{columns:['System','Convention','Period at reference date','Data register'],rows:enabled.map(s=>{const [scheme,id,register]=settings[s.id],r=id?runningDasha(model.dashas[id],anchor):null;return [s.name,scheme,r?[r.md.lord,r.ad?.lord,r.pd?.lord].filter(Boolean).join(' / '):s.id==='kp'&&has('kp')&&has('dashas')?'See KP Vimshottari calendar':'Not used / supplied',register];})});
+    if(enabled.some(s=>s.id==='rgrao')){
+      add('nadi-combinations','R.G. Rao · natal combination inventory',{columns:['Planet','Sign','Same sign','Trinal links','Opposite sign','Direction'],rows:nadiCombinations(model).map(r=>[r.name,r.sign,r.same.join(', ')||'None',r.trinal.join(', ')||'None',r.opposed.join(', ')||'None',r.direction])});
+      if(has('transits')||has('events')) {
+        const starts=new Date(anchor).toISOString();
+        const rows=findGocharIngresses(model,{
+          clock:'live',liveUTC:starts,wall:starts.slice(0,19),tz:'UTC',
+          months:1,ayanamsa:model.calculation.ayanamsa,reference:'Ascendant',
+          group:'custom',selected:['Sun','Moon','Mars','Mercury','Venus']
+        });
+        const planetsIn=(sign,houses)=>PLANETS.filter(p=>houses.includes(houseFrom(c[p],sign))).join(', ')||'None';
+        add('nadi-short-transits','R.G. Rao · short-transit reference',{
+          compact:true,
+          paragraphs:[`One month from ${anchor} 00:00 UTC in ${zodiac}. Calculated sign entries and the same-sign, trinal and opposite-sign contacts used in the natal inventory. The book’s transit tables are unavailable as a verified source.`],
+          columns:['UTC entry','Planet','Entered sign','Natal same sign','Natal trines','Natal opposite sign'],
+          rows:rows.map(r=>[r.start,r.planet,SIGNS[r.sign],planetsIn(r.sign,[1]),planetsIn(r.sign,[5,9]),planetsIn(r.sign,[7])])
+        });
+      }
+    }
   }
   if(has('events')){
     const months=monthlyTransits(model,anchor);
@@ -149,7 +187,26 @@ function baseReportTables(model,config,anchor){
 
 export function reportSections(model,config,anchor){
   config=dataReportConfig(config);
+  const saved=model;
+  model=reportChartModel(saved,config);
+  config=reportChartConfig(saved,model,config);
   const base=baseReportTables(model,config,anchor),additions=calculatedReportSections(model,config,anchor);
+  const kp=config.widgets.includes('kp')?kpReportSections(model,config,anchor):[];
+  if(kp.length){
+    const chartIndex=base.findIndex(section=>section.id==='chart-1');
+    if(chartIndex>=0)base.splice(chartIndex+1,0,kp.shift());
+  }
   const notes=(config.customWidgets||[]).filter(w=>w.text?.trim()).map(w=>({id:'custom-'+w.id,title:w.title,paragraphs:[w.text]}));
-  return [base[0],verificationSection(model,config),{id:'calculation-recipe',title:'Calculation inputs and conventions',paragraphs:[CALCULATION_PRECISION,PLANET_STATUS_LEGEND+' Rahu/Ketu dignity is unassigned; reference motions can be imported.'],columns:['Input / setting','Value'],rows:[['Birth local',model.profile.date+' '+model.profile.time+' · '+model.profile.tz],['Birth UTC',model.birth],['Coordinates',model.profile.lat+', '+model.profile.lon],['Chart zodiac','Sidereal; whole-sign houses'],...calculationRows(model.calculation),['Ayanamsa degrees',model.ayanamsa.toFixed(8)]]},...base.slice(1),...additions,...notes];
+  const frame=calculationLabel('ayanamsa',model.calculation.ayanamsa);
+  const recipe={id:'calculation-recipe',title:'Calculation inputs and conventions',
+    paragraphs:[
+      CALCULATION_PRECISION,PLANET_STATUS_LEGEND+' Rahu/Ketu dignity is unassigned; reference motions can be imported.',
+      ...(config.widgets.includes('kp')?[`Main report: ${frame}. Separate KP set: Krishnamurti planets, Placidus cusps and its own Vimshottari and transits when those widgets are selected.`]:[]),
+      ...(saved!==model?[`The main tables are recalculated from birth data in ${frame}. Saved ${calculationLabel('ayanamsa',saved.calculation.ayanamsa)} overrides and supplied return times are specific to the saved chart.`]:[])
+    ],
+    columns:['Input / setting','Value'],rows:[['Birth local',model.profile.date+' '+model.profile.time+' · '+model.profile.tz],['Birth UTC',model.birth],['Coordinates',model.profile.lat+', '+model.profile.lon],['Chart zodiac','Sidereal; whole-sign houses'],...calculationRows(model.calculation),['Ayanamsa degrees',model.ayanamsa.toFixed(8)]]
+  };
+  const annualIndex=additions.findIndex(section=>section.id.startsWith('annual-'));
+  additions.splice(annualIndex<0?additions.length:annualIndex,0,...kp);
+  return [base[0],verificationSection(model,config),recipe,...base.slice(1),...additions,...notes];
 }

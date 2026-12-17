@@ -54,7 +54,8 @@ test('outer planets are confined to natal tables and saved settings recalculate 
 test('reports and analysis archive retain both tables with selectable sections',()=>{
  const sections=R.reportSections(model,cfg,anchor);
  assert.equal(sections.find(s=>s.id==='natal-houses').rows.length,12);
- assert.equal(sections.find(s=>s.id==='natal-kp').rows.length,25);
+ assert.equal(sections.find(s=>s.id==='natal-kp').rows.length,22);
+ assert.equal(sections.find(s=>s.id==='kp-six-levels').rows.length,22);
  assert.ok(sections.some(s=>s.id==='kp')); // Existing independent Placidus table remains available.
  const empty=R.reportSections(model,{...cfg,widgets:[]},anchor);assert.ok(!empty.some(s=>s.id.startsWith('natal-')));
  const files=X.analysisFiles(model,sections,cfg,anchor);

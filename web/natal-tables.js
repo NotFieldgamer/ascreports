@@ -25,10 +25,11 @@ export function natalTables(model){
   const result={bodies,extras,houses,kp,ayanamsa:model.calculation.ayanamsa,houseMethod:'Equal 30-degree houses; Lagna at the centre; starts included and ends excluded.'};cache.set(model,result);return result;
 }
 export function shortLongitude(value){const full=longitudeText(value);return full.replace(/^[^ ]+/,SIGN_SHORT[signOf(value)]);}
-export function natalTableSection(model,tab){
+export function natalTableSection(model,tab,{outerPlanets=true}={}){
   const data=natalTables(model),supplied=Object.keys(model.overrides?.longitudes||{}).length>0,
-    frame=calculationLabel('ayanamsa',model.calculation.ayanamsa)+'; '+model.calculation.nodes+' nodes.'+(supplied?' Uses supplied longitude overrides; outer planets calculated.':' Calculated.');
-  if(tab==='houses')return {id:'natal-houses',title:'Natal houses · start, cusp and end',compact:true,paragraphs:[data.houseMethod+' '+frame],columns:HOUSE_COLUMNS,rows:data.houses.map(r=>[ordinal(r.house),shortLongitude(r.start),shortLongitude(r.cusp),shortLongitude(r.end),r.occupants.map(n=>NATAL_ABBR[n]).join(', ')||'None'])};
-  if(tab==='kp')return {id:'natal-kp',title:'Natal KP · six levels of lords',compact:true,paragraphs:['Saved chart ayanamsa and equal-house centres. Each lord interval is subdivided in Vimshottari proportions, starting with its own lord. '+frame],columns:KP_COLUMNS,rows:data.kp.map(r=>[r.name==='Ascendant'?'Lagna':r.name,...KP_LEVELS.map(k=>r[k])])};
+    frame=calculationLabel('ayanamsa',model.calculation.ayanamsa)+'; '+model.calculation.nodes+' nodes.'+(supplied?' Uses supplied longitude overrides.':' Calculated.');
+  const included=name=>outerPlanets||!OUTER_PLANETS.includes(name);
+  if(tab==='houses')return {id:'natal-houses',title:'Natal houses · start, cusp and end',compact:true,paragraphs:[data.houseMethod+' '+frame],columns:HOUSE_COLUMNS,rows:data.houses.map(r=>[ordinal(r.house),shortLongitude(r.start),shortLongitude(r.cusp),shortLongitude(r.end),r.occupants.filter(included).map(n=>NATAL_ABBR[n]).join(', ')||'None'])};
+  if(tab==='kp')return {id:'natal-kp',title:`${calculationLabel('ayanamsa',model.calculation.ayanamsa)} · equal-house lord subdivisions`,compact:true,paragraphs:['This table uses the main chart ayanamsa and equal-house centres. Each lord interval is subdivided in Vimshottari proportions, starting with its own lord. '+frame],columns:KP_COLUMNS,rows:data.kp.filter(r=>included(r.name)).map(r=>[r.name==='Ascendant'?'Lagna':r.name,...KP_LEVELS.map(k=>r[k])])};
   throw new Error('Choose the Houses or KP natal table.');
 }

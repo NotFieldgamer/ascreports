@@ -10,7 +10,7 @@ export function downloadJSON(value,name) {saveBlob(new Blob([JSON.stringify(valu
 export function csvText(rows) {return '\uFEFF'+rows.map(row=>row.map(v=>{let text=String(v??'');if(/^[=+@-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');}
 export function downloadCSV(rows,name) {saveBlob(new Blob([csvText(rows)],{type:'text/csv;charset=utf-8'}),name);}
 export function reportBodyHTML(sections,config,{prefix=''}={}){
-  const sectionHTML=section=>{const table=displayTable(section),heading=prefix?'h3':'h2';return `<section class="report-section ${section.layout||'flow'}" id="${esc(prefix+section.id)}"><${heading}>${esc(section.title)}</${heading}>${(section.paragraphs||[]).map(p=>`<p class="report-note">${esc(p)}</p>`).join('')}${section.chakra?`<div class="sbc-chart">${chakraSVG(section.chakra)}</div>`:''}${section.chart?`<div class="chart-wrap">${chartSVG(section.chart,{style:config.chartStyle||'north'})}</div>`:''}${table.rows.length?`<div class="report-table-wrap"><table class="${table.columns.length>8?'wide':''}"><thead><tr>${table.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}</section>`;};
+  const sectionHTML=section=>{const table=displayTable(section),heading=prefix?'h3':'h2';return `<section class="report-section ${section.layout||'flow'}" id="${esc(prefix+section.id)}"><${heading}>${esc(section.title)}</${heading}>${(section.paragraphs||[]).map(p=>`<p class="report-note">${esc(p)}</p>`).join('')}${section.chakra?`<div class="sbc-chart">${chakraSVG(section.chakra)}</div>`:''}${section.chart?`<div class="chart-wrap">${chartSVG(section.chart,{style:config.chartStyle||'north'})}</div>`:''}${table.rows.length?`<div class="report-table-wrap"><table class="${section.detailGrid?'dasha-detail':table.columns.length>8?'wide':''}"${section.detailGrid?' style="white-space:pre-line"':''}><thead><tr>${table.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}</section>`;};
   return reportBlocks(sections).map(block=>block.layout==='flow'?sectionHTML(block.sections[0]):`<div class="report-grid ${block.layout}-grid">${block.sections.map(sectionHTML).join('')}</div>`).join('');
 }
 export function reportHTML(model,sections,config,anchor){
@@ -54,12 +54,13 @@ export async function createPDFDocument(model,sections,config,anchor){
   const paragraphHeight=(section,w,fontSize=7.6)=>((section.paragraphs||[]).reduce((n,p)=>n+split(p,w,fontSize).length*3.2+1.2,0));
   function heading(section,x,w,start,fontSize=11){const lines=split(section.title,w,fontSize,true);doc.setTextColor(...purple);doc.text(lines,x,start+3.7);return start+lines.length*4.4+2;}
   function paragraphs(section,x,w,start,fontSize=7.6){doc.setTextColor(99,106,124);for(const p of section.paragraphs||[]){const lines=split(p,w,fontSize);for(const line of lines){if(start+3.2>bottom){newPage();start=y;}doc.text(line,x,start+2.6);start+=3.2;}start+=1.2;}return start;}
-  function tableOptions(table,x,w,start,{compact=false,periods=false}={}){
-    const columnStyles=periods?(table.columns[0]==='Level'?{0:{cellWidth:w*.1},1:{cellWidth:w*.23},2:{cellWidth:w*.335},3:{cellWidth:w*.335}}:{0:{cellWidth:w*.2},1:{cellWidth:w*.32},2:{cellWidth:w*.32},3:{cellWidth:w*.16}}):{};
-    return {head:[table.columns.map(pdfText)],body:table.rows.map(row=>row.map(pdfText)),startY:start,tableWidth:w,margin:{left:x,right:210-x-w,top,bottom:18},theme:'grid',styles:{font:'helvetica',fontSize:compact?7.3:table.columns.length>8?7.2:8,cellPadding:compact?1:1.5,lineColor:[224,226,236],lineWidth:.12,overflow:'linebreak',textColor:ink},headStyles:{fillColor:[241,238,248],textColor:purple,fontStyle:'bold'},alternateRowStyles:{fillColor:[250,250,253]},columnStyles,rowPageBreak:'avoid',horizontalPageBreak:false};
+  const detailWidths=[.045,.045,.125,.125,.165,.165,.165,.165];
+  function tableOptions(table,x,w,start,{compact=false,periods=false,detail=false}={}){
+    const columnStyles=detail?Object.fromEntries(detailWidths.map((n,i)=>[i,{cellWidth:w*n}])):periods?(table.columns[0]==='Level'?{0:{cellWidth:w*.1},1:{cellWidth:w*.23},2:{cellWidth:w*.335},3:{cellWidth:w*.335}}:{0:{cellWidth:w*.2},1:{cellWidth:w*.32},2:{cellWidth:w*.32},3:{cellWidth:w*.16}}):{};
+    return {head:[table.columns.map(pdfText)],body:table.rows.map(row=>row.map(pdfText)),startY:start,tableWidth:w,margin:{left:x,right:210-x-w,top,bottom:18},theme:'grid',styles:{font:'helvetica',fontSize:detail?7:compact?7.3:table.columns.length>8?7.2:8,cellPadding:detail?.65:compact?1:1.5,lineColor:[224,226,236],lineWidth:.12,overflow:'linebreak',textColor:ink},headStyles:{fillColor:[241,238,248],textColor:purple,fontStyle:'bold'},alternateRowStyles:{fillColor:[250,250,253]},columnStyles,rowPageBreak:'avoid',horizontalPageBreak:false};
   }
-  function tableHeight(table,w,{compact=false,periods=false}={}){
-    if(!table.rows.length)return 0;const fs=compact?7.3:table.columns.length>8?7.2:8,pad=compact?1:1.5,weights=periods?(table.columns[0]==='Level'?[.1,.23,.335,.335]:[.2,.32,.32,.16]):null;
+  function tableHeight(table,w,{compact=false,periods=false,detail=false}={}){
+    if(!table.rows.length)return 0;const fs=detail?7:compact?7.3:table.columns.length>8?7.2:8,pad=detail?.65:compact?1:1.5,weights=detail?detailWidths:periods?(table.columns[0]==='Level'?[.1,.23,.335,.335]:[.2,.32,.32,.16]):null;
     const widths=weights?weights.map(n=>n*w):table.columns.map(()=>w/table.columns.length);
     const rowHeight=(row,bold=false)=>Math.max(...row.map((cell,i)=>split(cell,Math.max(4,widths[i]-pad*2-.5),fs,bold).length))*fs*.352778*1.15+pad*2;
     return rowHeight(table.columns,true)+table.rows.reduce((n,row)=>n+rowHeight(row),0)+2;
@@ -80,11 +81,11 @@ export async function createPDFDocument(model,sections,config,anchor){
     }else if(block.layout==='chart'||block.layout==='strength'){
       const height=Math.max(...block.sections.map(section=>cardHeight(section,block.layout)));ensure(height+4);block.sections.forEach((section,i)=>drawCard(section,block.layout,margin+i*(column+gap),y,height));y+=height+4;
     }else{
-      const section=block.sections[0],table=displayTable(section),compact=section.compact===true,imageHeight=section.chakra?159:section.chart?93:0,titleHeight=split(section.title,width,11,true).length*4.4+2,bodyHeight=paragraphHeight(section,width),estimated=titleHeight+bodyHeight+imageHeight+tableHeight(table,width,{compact})+4;
+      const section=block.sections[0],table=displayTable(section),compact=section.compact===true,detail=section.detailGrid===true,imageHeight=section.chakra?159:section.chart?93:0,titleHeight=split(section.title,width,11,true).length*4.4+2,bodyHeight=paragraphHeight(section,width),estimated=titleHeight+bodyHeight+imageHeight+tableHeight(table,width,{compact,detail})+4;
       ensure(imageHeight||estimated<90?Math.min(estimated,bottom-top):titleHeight+bodyHeight+20);y=heading(section,margin,width,y);y=paragraphs(section,margin,width,y);
       if(section.chart){ensure(93);drawPDFChart(doc,section.chart,(210-90)/2,y,90,config.chartStyle||'north');y+=93;}
       if(section.chakra){ensure(159);drawPDFChakra(doc,section.chakra,(210-155)/2,y,155);y+=159;}
-      if(table.rows.length){const firstPage=doc.getNumberOfPages();doc.autoTable({...tableOptions(table,margin,width,y,{compact}),didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber!==firstPage){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...purple);doc.text(split(section.title+' (continued)',width,7)[0],margin,15);}}});y=doc.lastAutoTable.finalY+5;}else y+=4;
+      if(table.rows.length){const firstPage=doc.getNumberOfPages();doc.autoTable({...tableOptions(table,margin,width,y,{compact,detail}),didDrawPage:()=>{if(doc.internal.getCurrentPageInfo().pageNumber!==firstPage){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...purple);doc.text(split(section.title+' (continued)',width,7)[0],margin,15);}}});y=doc.lastAutoTable.finalY+5;}else y+=4;
     }
     await new Promise(resolve=>setTimeout(resolve,0));
   }
