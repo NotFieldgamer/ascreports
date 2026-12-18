@@ -10,6 +10,8 @@ android/local.properties
 android/**/build
 **/*.jks
 **/*.keystore
+**/*.p12
+**/*.dpapi
 **/*.apk
 **/*.aab
 *.log

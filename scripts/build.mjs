@@ -18,5 +18,7 @@ const sw=(await readFile('web/sw.js','utf8')).replaceAll('__APP_VERSION__',versi
 console.log('Ascreports built · '+(clerkKey?'Clerk configured'+(url?'; private database configured':'; database pending'):'local workspace; Clerk configuration pending')+' · '+version);
 
 await import('./source-download.mjs');
-const {writeAndroidAssetLinks}=await import('./android-links.mjs');await writeAndroidAssetLinks(process.env.ASCREPORTS_ANDROID_CERT_SHA256);
+const {writeAndroidAssetLinks}=await import('./android-links.mjs');
+const androidCertificate=process.env.ASCREPORTS_ANDROID_CERT_SHA256??await readFile('android/release-certificate.sha256','utf8');
+await writeAndroidAssetLinks(androidCertificate);
 const {writeJhoraComparison}=await import('./jhora-comparison.mjs');await writeJhoraComparison('dist/verification',version);
