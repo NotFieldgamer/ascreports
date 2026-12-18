@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application' version '9.5.0'
+}
+
+android {
+    namespace 'app.ascreports.mobile'
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
+
+    defaultConfig {
+        applicationId 'app.ascreports.mobile'
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/launcher-res').get().asFile
+}
+
+def launcherResources = tasks.register('prepareLauncherIcon', Copy) {
+    from rootProject.layout.projectDirectory.file('../web/icons/icon-512.png')
+    into layout.buildDirectory.dir('generated/launcher-res/drawable-nodpi')
+    rename { 'ascreports_icon.png' }
+}
+tasks.named('preBuild') { dependsOn launcherResources }
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

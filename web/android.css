@@ -1,0 +1,144 @@
+.android-tabs, .android-wordmark, .android-menu-close { display: none; }
+
+@media (max-width: 800px) {
+  [data-surface="android"] {
+    --app-accent: #4859bd;
+    --app-ink: #253653;
+    --app-muted: #546680;
+    --app-tab-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-surface="android"] .topbar {
+    height: calc(54px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 16px 0;
+    background: #f7f9fdf5;
+    border-bottom: 1px solid #e2e7f2;
+  }
+
+  [data-surface="android"] :is(.topbar .mobile-menu, .topbar .breadcrumb, .topbar .help-btn) { display: none; }
+  [data-surface="android"] .topbar .sync-chip { color: var(--app-muted); }
+  [data-surface="android"] .topbar .avatar { width: 40px; height: 40px; }
+
+  [data-surface="android"] .android-wordmark {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    color: var(--app-ink);
+    font-size: 1.14rem;
+    font-weight: 800;
+    letter-spacing: -.055em;
+  }
+
+  [data-surface="android"] .android-wordmark .brand-mark { width: 27px; height: 27px; color: #5b6ca8; }
+
+  [data-surface="android"] .main {
+    max-width: 720px;
+    margin-inline: auto;
+    padding: 15px 16px calc(var(--app-tab-height) + 14px);
+    scroll-margin-top: 60px;
+  }
+
+  [data-surface="android"] .main h1 { color: var(--app-ink); font-size: clamp(1.6rem, 6vw, 2.2rem); }
+  [data-surface="android"] .main .page-subtitle { margin-top: 4px; line-height: 1.42; color: var(--app-muted); font-size: .875rem; }
+  [data-surface="android"] .page-header { margin-block: 10px 14px; gap: 10px; }
+  [data-surface="android"] .header-actions { gap: 7px; }
+  [data-surface="android"] :is(.btn, .tabs button, .topic-tab,.annual-year-list button) { min-height: 44px; }
+  [data-surface="android"] :is(.header-actions .btn, .annual-year-list .btn) { padding: 8px 11px; font-size: .78rem; }
+  [data-surface="android"] .comparison-notice { padding: 6px 9px; font-size: .6875rem; margin-bottom: 8px; }
+  [data-surface="android"] .comparison-notice summary { line-height: 1.45; }
+  [data-surface="android"] .chart-grid, [data-surface="android"] .overview-columns { min-width: 0; }
+
+  [data-surface="android"] .android-tabs {
+    position: fixed;
+    z-index: 34;
+    inset: auto 0 0;
+    height: var(--app-tab-height);
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: #f9fafff7;
+    border-top: 1px solid #dbe2f0;
+    box-shadow: 0 -5px 22px #273d6810;
+  }
+
+  [data-surface="android"] .android-tabs button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--app-muted);
+    font-size: .688rem;
+    font-weight: 700;
+  }
+
+  [data-surface="android"] .android-tab-icon {
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 27px;
+    border-radius: 30px;
+  }
+
+  [data-surface="android"] .android-tabs :is([aria-current], .android-tab-active) { color: var(--app-accent); }
+  [data-surface="android"] .android-tabs :is([aria-current], .android-tab-active) .android-tab-icon { background: #e7eaff; }
+  [data-surface="android"] .android-tabs button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -3px; }
+  [data-surface="android"] .toast { bottom: calc(var(--app-tab-height) + 8px); }
+
+  [data-surface="android"] .sidebar {
+    inset: 0 0 var(--app-tab-height) auto;
+    width: min(340px, 88vw);
+    padding: calc(19px + env(safe-area-inset-top, 0px)) 12px 12px;
+    border-radius: 22px 0 0 22px;
+    transform: translateX(calc(100% + 12px));
+    visibility: hidden;
+    z-index: 45;
+  }
+
+  [data-surface="android"] .sidebar.open { transform: translateX(0); visibility: visible; }
+  [data-surface="android"] .sidebar-scrim { z-index: 40; }
+  [data-surface="android"] .sidebar .brand { padding: 0 34px 13px 8px; }
+  [data-surface="android"] .sidebar .nav-link { min-height: 44px; margin-bottom: 2px; }
+  [data-surface="android"] .sidebar .nav-link:is([data-route="overview"], [data-route="charts"], [data-route="transits"], [data-route="reports"]) { display: none; }
+  [data-surface="android"] .android-menu-close { display: grid; place-items: center; position: absolute; right: 10px; top: calc(11px + env(safe-area-inset-top, 0px)); width: 44px; height: 44px; }
+  [data-surface="android"] .sidebar-bottom .local-card { margin-block: 4px 7px; padding: 9px; }
+  [data-surface="android"] .sidebar-footer { padding-top: 9px; }
+
+  [data-surface="android"] .overview-main .profile-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 5px 11px;
+    margin-bottom: 10px;
+  }
+  [data-surface="android"] .overview-main .profile-banner h2 { font-size: 1rem; padding: 0; overflow-wrap: anywhere; }
+  [data-surface="android"] .overview-main .profile-avatar { width: 40px; height: 40px; }
+  [data-surface="android"] .overview-main .profile-info { gap: 2px 8px; }
+  [data-surface="android"] .overview-main .profile-info span { font-size: .71rem; }
+  [data-surface="android"] .overview-main .profile-actions { position: static; grid-column: 2; margin: 0; }
+  [data-surface="android"] .overview-main .profile-actions .pill { display: none; }
+  [data-surface="android"] .overview-main .profile-actions .btn { min-height: 44px; font-size: .75rem; gap: 5px; padding: 5px 8px; }
+  [data-surface="android"] .overview-main .profile-actions .text-btn { display: inline-flex; align-items: center; min-height: 44px; font-size: .75rem; }
+  [data-surface="android"] .overview-main .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block: 10px 14px; }
+  [data-surface="android"] .overview-main .summary-card { min-height: 0; padding: 10px 12px; }
+  [data-surface="android"] .overview-main .summary-value { font-size: 1.075rem; }
+  [data-surface="android"] .overview-main .summary-caption { color: var(--app-muted); font-size: .69rem; }
+  [data-surface="android"] .overview-main .chart-wrap { width: min(100%, 290px); }
+  [data-surface="android"] .overview-main .chart-pair, [data-surface="android"] .overview-columns > .stack { grid-template-columns: 1fr; }
+  [data-surface="android"] .report-toolbar { flex-wrap: wrap; gap: 8px; }
+  [data-surface="android"] .report-toolbar select { max-width: 100%; }
+  [data-surface="android"] .report-preview .report-table-wrap { overflow-x: auto; }
+  [data-surface="android"] [data-screen="reports"] .header-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  [data-surface="android"] [data-screen="reports"] .header-actions .primary { grid-column: 1 / -1; }
+
+  [data-surface="android"] .auth-shell { background: #f6f8fc; grid-template-rows: auto 1fr; }
+  [data-surface="android"] .auth-art { padding: calc(17px + env(safe-area-inset-top, 0px)) 18px 13px; border-right: 0; min-height: 0; }
+  [data-surface="android"] .auth-panel { min-height: 0; align-items: start; justify-content: start; padding: 17px 18px 20px; }
+  [data-surface="android"] .auth-panel-inner { width: 100%; margin-inline: auto; }
+  [data-surface="android"] .auth-tabs { margin: 0 0 12px; }
+  [data-surface="android"] .auth-tabs button { min-height: 44px; }
+  [data-surface="android"] .auth-privacy { margin-top: 12px; }
+}

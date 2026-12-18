@@ -4,6 +4,14 @@ node_modules
 .env.*
 !.env.example
 test-output
+android/.gradle
+android/.kotlin
+android/local.properties
+android/**/build
+**/*.jks
+**/*.keystore
+**/*.apk
+**/*.aab
 *.log
 dist
 .agents

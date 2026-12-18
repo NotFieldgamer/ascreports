@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ascreports · Android UI preview</title>
+  <style>
+    @font-face{font-family:Manrope;src:url(/fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 15% 25%,#e5eaff,transparent 56%),#f5f7fc;color:#253653;font:16px/1.55 Manrope,system-ui,sans-serif}
+    main{max-width:1050px;margin:auto;padding:24px;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,410px);gap:clamp(20px,6vw,88px);align-items:center}
+    h1{font-size:clamp(2rem,6vw,3.6rem);letter-spacing:-.06em;line-height:1.06;margin:16px 0}
+    p{max-width:44ch;margin:0 0 18px;color:#536681}
+    .brand{display:inline-flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.04em}
+    .brand img{width:28px;height:28px}
+    .phone{width:100%;max-width:408px;margin:auto;border:6px solid #283650;border-radius:27px;background:#f7f9fd;overflow:hidden;box-shadow:0 18px 50px #24335c2b}
+    iframe{display:block;width:100%;height:min(852px,calc(100svh - 60px));min-height:580px;border:0}
+    a{color:#394cac;font-weight:700}
+    @media(max-width:720px){main{grid-template-columns:1fr;padding:18px;gap:16px}main>div{max-width:410px;margin:auto}iframe{height:780px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <div class="brand"><img src="/favicon.svg" alt="">Ascreports</div>
+      <h1>Android UI preview</h1>
+      <p>Open the local workspace to explore with a sample birth chart. Use the bottom tabs to switch between Home, Charts, Gochar and Reports. More opens the rest of the studio.</p>
+      <p><a href="/?app=android" target="_blank" rel="noopener">Open the preview in a new tab</a></p>
+    </div>
+    <div class="phone">
+      <iframe src="/?app=android" title="Interactive Ascreports phone preview"></iframe>
+    </div>
+  </main>
+</body>
+</html>
