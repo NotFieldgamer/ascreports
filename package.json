@@ -8,9 +8,11 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --import ./tests/setup.mjs --test tests/*.test.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "verify:muhurat": "node --import ./tests/setup.mjs scripts/muhurat-audit.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/manrope": "5.3.2",
     "@supabase/supabase-js": "2.120.0",
     "astronomia": "4.3.1",

@@ -110,9 +110,9 @@ test('gochar sky motion and dignity belong to the requested date',()=>{
   assert.equal(g.sky.statuses.Mercury.motion,'Retrograde');assert.equal(g.sky.statuses.Jupiter.dignity,'Exalted');
   assert.equal(g.sky.statuses.Ascendant.motion,'Not applicable');
 });
-test('gochar renders its selected recipe in every explorer view',()=>{
+test('gochar keeps the selected zodiac and nodes visible in every explorer view',()=>{
   const ctx={model:m,state:{settings:{chartStyle:'north'}},safeTable:(columns,rows)=>UI.table(columns,rows.map(row=>row.map(UI.esc))),esc:UI.esc,icon:UI.icon,pill:UI.pill,chartSVG:UI.chartSVG,heading:title=>title,btn:title=>title};
-  for(const [kind]of G.GOCHAR_KINDS){const html=G.gocharView(ctx,{...G.defaultGochar(),kind},null);assert.match(html,/Spica uses the selected ayanamsa and true nodes/);assert.ok(!html.includes('undefined'));}
+  for(const [kind]of G.GOCHAR_KINDS){const html=G.gocharView(ctx,{...G.defaultGochar(),kind},null);assert.match(html,/Spica · true nodes/);assert.ok(!html.includes('undefined'));}
 });
 test('report ingress boundaries retain the person’s selected ayanamsa and node convention',()=>{
   const n=E.createModel({...profile,calculation:{ayanamsa:'Lahiri',nodes:'mean'}}),rows=E.findIngresses(n,'2026-01-01','2026-03-01');

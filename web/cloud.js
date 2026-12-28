@@ -5,7 +5,7 @@ import {clerkAccessToken} from './auth-identity.js';
 import {WorkspaceSync,supabaseWorkspaceRepository} from './workspace-sync.js';
 const clients=new Map();
 export function cloudClient(user){
- if(!cloudConfigured)throw new Error('Clerk sign-in is ready, but private cloud saving is still awaiting database setup.');
+ if(!cloudConfigured)throw new Error('Online chart saving is temporarily unavailable. You can continue on this device.');
  const key=user.id+':'+user.sessionId;if(!clients.has(key))clients.set(key,createClient(APP_CONFIG.supabaseUrl,APP_CONFIG.supabaseKey,{accessToken:()=>clerkAccessToken(activeClerk(),user.id,user.sessionId)}));return clients.get(key);
 }
 export function createWorkspaceSync(user,onStatus){return new WorkspaceSync(supabaseWorkspaceRepository(cloudClient(user),user.id),{onStatus});}

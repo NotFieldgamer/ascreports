@@ -1,4 +1,5 @@
 import {authConfigured,databaseConfigured} from './config.js';
+import {isNativeAndroid} from './native-android.js';
 import {createWorkspaceSync,evidenceFor} from './cloud.js';
 import {initializeAuth,verifiedUser,signOut,manageAccount,observeAuth} from './auth.js';
 import {readWorkspace,writeWorkspace,setStorageOwner,clearWorkspaceCache} from './storage.js';
@@ -6,12 +7,11 @@ import {defaultGochar,reopenGochar,gocharAtNow,refreshGochar,calculateGochar,cho
 import {DAY,validateProfile,validateOverrides} from './engine.js';
 import {downloadJSON,downloadPDF,downloadHTML,fileName} from './report.js';
 
-export function applyColorTheme(){document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='only light';}
 export function accountSyncLabel(account){return ({local:'On this device',saving:'Saving…',saved:'Cloud saved',error:'Sync needs attention',conflict:'Cloud copy changed'})[account.syncStatus?.state]||'On this device';}
 
 export function createStudio(ctx){
  const {state,account}=ctx;let sync=null,epoch=0,stopObserving=null,gocharEditing=false;
- function watchAuth(){if(stopObserving)return;stopObserving=observeAuth(user=>{if(user){void openCloud(user);}else if(account.user){clearWorkspaceCache(account.user.id);clearAccount('Your Clerk session ended. Sign in to continue.');}});}
+ function watchAuth(){if(stopObserving)return;stopObserving=observeAuth(user=>{if(user){void openCloud(user);}else if(account.user){clearWorkspaceCache(account.user.id);clearAccount('Your session ended. Sign in to continue.');}});}
  const clearModels=()=>{ctx.resetModels();ctx.setGocharCache(null);};
  const syncStatus=status=>{account.syncStatus=status;const chip=document.querySelector('#sync-chip');if(chip){chip.textContent=accountSyncLabel(account);chip.dataset.status=status.state;}};
  function prepareWorkspace(payload){if(payload&&(!Array.isArray(payload.profiles)||payload.profiles.length>500))throw new Error('The saved workspace has an invalid format.');for(const p of payload?.profiles||[]){validateProfile(p);validateOverrides(p.overrides||{});}state.profiles=payload?.profiles||[];state.activeId=payload?.activeId||state.profiles[0]?.id||null;if(!state.profiles.some(p=>p.id===state.activeId))state.activeId=state.profiles[0]?.id||null;state.settings={chartStyle:'north',...(payload?.settings||{}),gochar:reopenGochar(payload?.settings?.gochar),theme:'light'};state.mobileNav=false;state.chartId=0;state.reportPreviewSection=null;clearModels();}
@@ -40,8 +40,8 @@ export function createStudio(ctx){
   if(action==='show-auth'){const ticket=++epoch,url=new URL(location.href);url.searchParams.set('auth','signin');url.hash='';history.replaceState({},'',url);account.phase='auth';account.authMode='signin';account.busy=authConfigured;account.error='';ctx.render();try{const user=await verifiedUser();if(authConfigured)watchAuth();if(ticket!==epoch)return true;if(user)await openCloud(user);else{account.busy=false;ctx.render();}}catch(error){if(ticket===epoch){account.busy=false;account.error=error.message;ctx.render();}}return true;}
   if(action==='retry-auth'){const ticket=epoch;await initializeAuth();watchAuth();const user=await verifiedUser();if(ticket!==epoch)return true;if(user)await openCloud(user);else{account.error='';ctx.render();}return true;}
   if(action==='manage-account'){await manageAccount();return true;}
-  if(action==='sign-out'){button.disabled=true;try{await sync?.flush();const previous=account.user?.id;account.busy=true;await signOut();if(previous)clearWorkspaceCache(previous);clearAccount('You have signed out.');}catch{ctx.openModal('Before you sign out',`<div class="modal-body"><p>Cloud saving or sign-out could not finish. Download a backup before continuing. Signing out anyway discards changes that have not synced, once Clerk confirms sign-out.</p></div>`,{footer:ctx.btn('Download backup','export-workspace','download')+ctx.btn('Stay signed in','close-modal')+ctx.btn('Sign out anyway','force-sign-out','external','danger')});}finally{account.busy=false;if(button.isConnected)button.disabled=false;}return true;}
-  if(action==='force-sign-out'){button.disabled=true;const previous=account.user?.id;try{await signOut();sync?.dispose();if(previous)clearWorkspaceCache(previous);clearAccount('You have signed out.');}catch{ctx.toast('Clerk could not confirm sign-out. Reconnect and try again; you are still signed in.',true);}finally{if(button.isConnected)button.disabled=false;}return true;}
+  if(action==='sign-out'){button.disabled=true;try{await sync?.flush();const previous=account.user?.id;account.busy=true;await signOut();if(previous)clearWorkspaceCache(previous);clearAccount('You have signed out.');}catch{ctx.openModal('Before you sign out',`<div class="modal-body"><p>Cloud saving or sign-out could not finish. Download a backup before continuing. Signing out anyway discards changes that have not synced, once sign-out completes.</p></div>`,{footer:ctx.btn('Download backup','export-workspace','download')+ctx.btn('Stay signed in','close-modal')+ctx.btn('Sign out anyway','force-sign-out','external','danger')});}finally{account.busy=false;if(button.isConnected)button.disabled=false;}return true;}
+  if(action==='force-sign-out'){button.disabled=true;const previous=account.user?.id;try{await signOut();sync?.dispose();if(previous)clearWorkspaceCache(previous);clearAccount('You have signed out.');}catch{ctx.toast('Sign-out could not finish. Reconnect and try again; you are still signed in.',true);}finally{if(button.isConnected)button.disabled=false;}return true;}
   if(action==='sync-now'){button.disabled=true;try{await sync?.retry();ctx.render(true);ctx.toast('Your cloud workspace is up to date.');}finally{if(button.isConnected)button.disabled=false;}return true;}
   if(action==='reload-cloud'){ctx.openModal('Reload the cloud copy',`<div class="modal-body"><p>This replaces the open workspace with the latest saved cloud copy. Download a backup first if you have changes waiting to sync.</p></div>`,{footer:ctx.btn('Download backup','export-workspace','download')+ctx.btn('Cancel','close-modal')+ctx.btn('Reload cloud copy','reload-cloud-confirm','refresh','primary')});return true;}
   if(action==='reload-cloud-confirm'){ctx.closeModal();await openCloud(account.user);return true;}
@@ -74,9 +74,11 @@ export function createStudio(ctx){
   window.addEventListener('focus',()=>refreshClock());
   window.addEventListener('pageshow',()=>refreshClock());
   document.addEventListener('visibilitychange',()=>refreshClock());
+  window.addEventListener('ascreports-native-resume',()=>{refreshClock();void sync?.retry().catch(()=>{});});
+  window.addEventListener('ascreports-native-pause',()=>{void sync?.flush().catch(()=>{});});
   window.setInterval(()=>refreshClock(),30000);
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();account.installPrompt=event;});
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  if(!isNativeAndroid()&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
   account.phase='auth';account.busy=false;ctx.render();
   if(!authConfigured)return;
   const ticket=epoch;

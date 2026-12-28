@@ -107,6 +107,16 @@
 .field-label, label { font-size: .8125rem; }
 .input, select, textarea { padding: 9px 11px; font-size: .875rem; border-radius: 9px; }
 .field-help { margin: 6px 0 0; }
+.birthplace-search { display: flex; gap: 8px; }
+.birthplace-search .input { flex: 1; min-width: 0; }
+.birthplace-status:empty { margin: 0; }
+.birthplace-matches:empty { display: none; }
+.birthplace-matches { display: grid; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; }
+.birthplace-matches .birthplace-match {
+  display: grid; gap: 2px; width: 100%; text-align: left; justify-content: stretch;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.birthplace-match span { font-size: .75rem; color: var(--muted); font-weight: 400; }
 .search-field { min-height: 38px; }
 .data-coverage-list { padding: 6px 18px; }
 .data-check { padding: 9px 0; }
@@ -263,3 +273,36 @@
 .natal-preview summary{cursor:pointer;color:var(--text,#283951);font-weight:600}
 .natal-preview .chart-wrap{max-width:370px;margin:12px auto}
 @media(max-width:700px){.natal-table th,.natal-table td{padding:8px 10px}.natal-table .card-head{padding:14px}}
+
+.yoga-overview{display:grid;gap:24px;margin-bottom:24px}
+.yoga-summary{padding:24px;display:grid;gap:18px}
+.yoga-summary h2,.yoga-section-heading h2{margin:0;font-size:1.3rem}
+.yoga-summary p{margin:6px 0 0;color:var(--muted,#64748b);line-height:1.6}
+.yoga-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0}
+.yoga-counts>div{padding:14px 16px;background:var(--raised,#f7f8fc);border:1px solid var(--border,#e1e5ef);border-radius:12px}
+.yoga-counts dt{font-size:.78rem;color:var(--muted,#64748b);line-height:1.5}
+.yoga-counts dd{font-size:2rem;font-weight:750;color:var(--text,#283951);margin:4px 0 0;font-variant-numeric:tabular-nums}
+.yoga-counts dd small{font-size:1rem;color:var(--muted,#64748b);font-weight:500}
+.yoga-count-note{font-size:.82rem;max-width:1000px}
+.yoga-feature{padding:22px;background:var(--purple-light,#f0edff);border:1px solid var(--border,#d8d2ef);border-radius:16px}
+.yoga-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.yoga-section-heading .eyebrow{margin:0 0 6px}
+.yoga-total{font-size:.8rem;font-weight:650;color:var(--purple-deep,#514799)}
+.yoga-pancha-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
+.yoga-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.yoga-card{min-width:0;padding:18px;background:var(--surface,#fff);color:var(--text,#283951);border:1px solid var(--border,#d9e0ec);border-radius:12px}
+.yoga-card-top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.yoga-card h3{font-size:1rem;margin:0;line-height:1.4;color:var(--text,#283951)}
+.yoga-status{font-size:.7rem;line-height:1.45;font-weight:700;padding:4px 8px;border-radius:6px;background:var(--soft,#f0f2f8);color:var(--muted,#64748b)}
+.yoga-formed{border-top:3px solid var(--green,#28765a)}
+.yoga-formed .yoga-status{color:var(--green,#176951);background:var(--green-soft,#e6f5ee)}
+.yoga-conditional .yoga-status,.yoga-cancellation .yoga-status{color:var(--amber,#83441e);background:var(--amber-soft,#fbefe3)}
+.yoga-planet{font-size:.78rem;font-weight:600;margin:12px 0;color:var(--purple-deep,#514799);line-height:1.6}
+.yoga-evidence{font-size:.8rem;line-height:1.65;margin:12px 0 0;overflow-wrap:anywhere;color:var(--muted,#64748b)}
+.yoga-review{padding:18px;margin:0 0 20px;min-width:0}
+.yoga-review summary{font-size:.9rem;font-weight:650;cursor:pointer;color:var(--text,#283951)}
+.yoga-review>.yoga-cards,.yoga-review>.natal-table{margin-top:16px}
+.yoga-review>p{color:var(--muted,#64748b);line-height:1.6;font-size:.85rem}
+@media(max-width:1200px){.yoga-pancha-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.yoga-counts,.yoga-pancha-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.yoga-cards{grid-template-columns:minmax(0,1fr)}.yoga-summary,.yoga-feature{padding:16px}.yoga-card{padding:14px}}
+@media(max-width:380px){.yoga-pancha-grid{grid-template-columns:minmax(0,1fr)}.yoga-counts{gap:8px}.yoga-counts>div{padding:12px}}

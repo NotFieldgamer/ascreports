@@ -10,5 +10,5 @@ export async function clerkAccessToken(clerk,userId,sessionId){
  const same=()=>clerk?.user?.id===userId&&clerk?.session?.id===sessionId&&(!clerk.session.status||clerk.session.status==='active'),session=clerk?.session;
  if(!session||!same())throw new Error('The signed-in account changed. Reopen this workspace before saving.');
  const token=await session.getToken();if(!same())throw new Error('The signed-in account changed. Reopen this workspace before saving.');
- if(!token)throw new Error('Your Clerk session expired. Please sign in again.');return token;
+ if(!token)throw new Error('Your session expired. Please sign in again.');return token;
 }

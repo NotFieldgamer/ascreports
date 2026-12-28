@@ -1,5 +1,5 @@
 export class WorkspaceConflict extends Error {constructor(){super('This workspace changed on another device. Download a backup of your changes, then reload the cloud copy.');this.code='WORKSPACE_CONFLICT';}}
-export class WorkspaceSetupRequired extends Error {constructor(){super('Your Clerk sign-in is ready. Private chart storage is still awaiting app setup.');this.code='WORKSPACE_SETUP_REQUIRED';}}
+export class WorkspaceSetupRequired extends Error {constructor(){super('Online chart saving is temporarily unavailable. You can continue on this device.');this.code='WORKSPACE_SETUP_REQUIRED';}}
 export class WorkspaceSync {
   constructor(repository,{onStatus=()=>{},delay=600}={}){this.repository=repository;this.onStatus=onStatus;this.delay=delay;this.revision=0;this.queued=null;this.running=null;this.timer=null;this.error=null;this.disposed=false;}
   async load(){const row=await this.repository.load();this.revision=Number(row?.revision||0);return row?.payload||null;}
@@ -20,6 +20,6 @@ export class WorkspaceSync {
   dispose(){this.disposed=true;clearTimeout(this.timer);this.queued=null;}
 }
 export function supabaseWorkspaceRepository(client,userId){return {
-  async load(){const {data,error}=await client.from('ascreports_workspaces').select('payload,revision').eq('user_id',userId).maybeSingle();if(error?.code==='PGRST205')throw new WorkspaceSetupRequired();if(error)throw new Error('Your charts could not be loaded. Check your connection and the database setup.');return data;},
+  async load(){const {data,error}=await client.from('ascreports_workspaces').select('payload,revision').eq('user_id',userId).maybeSingle();if(error?.code==='PGRST205')throw new WorkspaceSetupRequired();if(error)throw new Error('Your charts could not be loaded. Check your connection and try again.');return data;},
   async save(payload,expectedRevision){const {data,error}=await client.rpc('save_ascreports_workspace',{workspace_payload:{...payload,version:1},expected_revision:expectedRevision});if(error){if(['PGRST202','PGRST205'].includes(error.code))throw new WorkspaceSetupRequired();if(error.message?.includes('workspace_conflict'))throw new WorkspaceConflict();throw new Error('Your changes are saved on this device, but cloud sync failed. Reconnect and retry before signing out.');}if(data==null||!Number.isSafeInteger(Number(data))||Number(data)<=expectedRevision)throw new Error('The database returned an invalid workspace revision.');return Number(data);}
 };}

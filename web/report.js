@@ -1,8 +1,11 @@
-import {chartPlanetStatus,SIGNS,POINTS,PLANETS,ABBR,COLORS,norm,formatDate,signOf} from './engine.js';
-import {esc,chartSVG,NORTH_CENTERS,SOUTH_CELLS} from './ui.js';
+import {formatDate} from './engine.js';
+import {esc,chartSVG} from './ui.js';
+import {chartHouses} from './chart-labels.js';
 import {chakraSVG} from './chakra.js';
 import {reportBlocks,displayTable} from './report-layout.js';
+import {isNativeAndroid,saveNativeBlob,nativeExportError} from './native-android.js';
 export function saveBlob(blob,name) {
+  if(isNativeAndroid()){void saveNativeBlob(blob,name).catch(nativeExportError);return;}
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 export function fileName(name,suffix) {return (name.trim().replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,'-')||'kundali')+'-'+suffix;}
@@ -32,15 +35,35 @@ function drawPDFChakra(doc,data,x,y,size){
   }
 }
 function drawPDFChart(doc,chart,x,y,size,style) {
-  doc.setFont('helvetica','normal');doc.setFontSize(5.5);doc.setTextColor(98,93,115);doc.text('R Retrograde  E Exalted  D Debilitated',x+size/2,y+size*.989,{align:'center'});
-  const f=size/400,fontScale=Math.min(1,size/115),font=n=>doc.setFontSize(Math.max(6,n*fontScale)), line=(a,b,c,d)=>doc.line(x+a*f,y+b*f,x+c*f,y+d*f);
-  doc.setDrawColor(181,170,207);doc.setLineWidth(.25);doc.setFont('helvetica','normal');
-  if(style==='south') {
-    for(let s=0;s<12;s++){const [cx,cy]=SOUTH_CELLS[s],px=20+cx*90,py=20+cy*90;doc.rect(x+px*f,y+py*f,90*f,90*f);doc.setTextColor(125,112,148);font(8);doc.text(SIGNS[s].slice(0,3),x+(px+7)*f,y+(py+17)*f);const names=POINTS.filter(p=>chart.signs[p]===s),cols=names.length>6?3:2,rows=Math.ceil(names.length/cols),step=Math.min(18,48/Math.max(1,rows-1));names.forEach((p,j)=>{doc.setTextColor(...rgb(COLORS[p]));font(9);doc.text(ABBR[p]+chartPlanetStatus(chart,p).code,x+(px+(cols===3?17:25)+j%cols*(cols===3?28:38))*f,y+(py+35+Math.floor(j/cols)*step)*f,{align:'center'});});}
-    doc.setTextColor(93,79,144);font(19);doc.text('D-'+chart.id,x+size/2,y+size/2,{align:'center'});
-  }else{
-    doc.rect(x+20*f,y+20*f,360*f,360*f);for(const l of [[200,20,380,200],[380,200,200,380],[200,380,20,200],[20,200,200,20],[20,20,380,380],[20,380,380,20]])line(...l);
-    NORTH_CENTERS.forEach(([cx,cy],i)=>{const s=norm(chart.signs.Ascendant+i,12),names=POINTS.filter(p=>chart.signs[p]===s),small=[1,2,4,5,7,8,10,11].includes(i),crowded=small&&names.length>6,cols=crowded?3:small?2:3;doc.setTextColor(145,132,168);font(8);doc.text(''+(s+1),x+cx*f,y+(cy-(crowded?30:small?14:27))*f,{align:'center'});const rows=Math.ceil(names.length/cols);names.forEach((p,j)=>{const row=Math.floor(j/cols),count=Math.min(cols,names.length-row*cols),col=j%cols;doc.setTextColor(...rgb(COLORS[p]));font(9.5);doc.text(ABBR[p]+chartPlanetStatus(chart,p).code,x+(cx-(count-1)*(crowded?11:14)+col*(crowded?22:28))*f,y+(cy+(crowded?1:5)+row*(crowded?14:18)-(rows-1)*6)*f,{align:'center'});});});
+  const f=size/400, pointSize=f*72/25.4, south=style==='south';
+  const line=(a,b,c,d)=>doc.line(x+a*f,y+b*f,x+c*f,y+d*f);
+  doc.setFont('helvetica','normal');doc.setFontSize(5.5);doc.setTextColor(98,93,115);
+  doc.text('R Retrograde  E Exalted  D Debilitated',x+size/2,y+size*.989,{align:'center'});
+  doc.setDrawColor(181,170,207);doc.setLineWidth(.25);
+  if (!south) {
+    doc.rect(x+20*f,y+20*f,360*f,360*f);
+    for (const l of [[200,20,380,200],[380,200,200,380],[200,380,20,200],[20,200,200,20],[20,20,380,380],[20,380,380,20]]) line(...l);
+  }
+  for (const {cell,sign,labels,size:labelSize} of chartHouses(chart,style)) {
+    if (cell) doc.rect(x+cell.x*f,y+cell.y*f,90*f,90*f);
+    doc.setFont('helvetica','normal');doc.setFontSize(12*pointSize);doc.setTextColor(83,94,120);
+    doc.text(sign.text,x+sign.x*f,y+sign.y*f,{align:sign.align==='middle'?'center':'left'});
+    doc.setFont('helvetica','bold');
+    const mainSize=labelSize*pointSize, markerSize=Math.max(6.5,labelSize*.46)*pointSize;
+    for (const label of labels) {
+      doc.setTextColor(...rgb(label.color));doc.setFontSize(mainSize);
+      const center=x+label.x*f, baseline=y+label.y*f;
+      if (!label.status) {doc.text(label.text,center,baseline,{align:'center'});continue;}
+      const mainWidth=doc.getTextWidth(label.text), gap=.75*f;
+      doc.setFontSize(markerSize);
+      const left=center-(mainWidth+gap+doc.getTextWidth(label.status))/2;
+      doc.text(label.status,left+mainWidth+gap,baseline-labelSize*.34*f);
+      doc.setFontSize(mainSize);doc.text(label.text,left,baseline);
+    }
+  }
+  if (south) {
+    doc.setFont('helvetica','normal');doc.setTextColor(93,79,144);doc.setFontSize(25*pointSize);
+    doc.text('D-'+chart.id,x+size/2,y+size/2,{align:'center'});
   }
 }
 export async function createPDFDocument(model,sections,config,anchor){
@@ -93,4 +116,4 @@ export async function createPDFDocument(model,sections,config,anchor){
   for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(222,225,235);doc.setLineWidth(.15);doc.line(margin,284,198,284);doc.setFont('helvetica','normal');doc.setFontSize(7.3);doc.setTextColor(112,119,137);doc.text('ASCREPORTS | '+split(model.profile.name,145,7.3)[0],margin,289);doc.text(i+' / '+pages,198,289,{align:'right'});if(i>1){doc.setFontSize(7);doc.text('CHARTS / DASHA CALENDARS / STRENGTH TABLES',margin,10);}}
   return doc;
 }
-export async function downloadPDF(model,sections,config,anchor){const doc=await createPDFDocument(model,sections,config,anchor),pages=doc.getNumberOfPages();doc.save(fileName(model.profile.name,'kundali-report.pdf'));return pages;}
+export async function downloadPDF(model,sections,config,anchor,suffix='kundali-report.pdf'){const doc=await createPDFDocument(model,sections,config,anchor),pages=doc.getNumberOfPages();if(isNativeAndroid())await saveNativeBlob(doc.output('blob'),fileName(model.profile.name,suffix));else doc.save(fileName(model.profile.name,suffix));return pages;}

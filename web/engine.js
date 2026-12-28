@@ -28,18 +28,18 @@ export const VARGAS = [
   [40,'Khavedamsa','Maternal inheritance','Maternal lineage'],[45,'Akshavedamsa','Paternal inheritance','Paternal lineage'],[60,'Shashtiamsa','Karmic patterns','Karmic patterns']
 ].map(([id,name,topic,person])=>({id,name,topic,person,higher:30/id<1}));
 export const PLACES = [
-  ['New Delhi, India',28.6139,77.209,'Asia/Kolkata'],['Jaipur, India',26.9124,75.7873,'Asia/Kolkata'],
-  ['Mumbai, India',19.076,72.8777,'Asia/Kolkata'],['Bengaluru, India',12.9716,77.5946,'Asia/Kolkata'],
-  ['Chennai, India',13.0827,80.2707,'Asia/Kolkata'],['Kolkata, India',22.5726,88.3639,'Asia/Kolkata'],
-  ['Ahmedabad, India',23.0225,72.5714,'Asia/Kolkata'],['Pune, India',18.5204,73.8567,'Asia/Kolkata'],
-  ['Lucknow, India',26.8467,80.9462,'Asia/Kolkata'],['Hyderabad, India',17.385,78.4867,'Asia/Kolkata'],
-  ['Bhopal, India',23.2599,77.4126,'Asia/Kolkata'],['Indore, India',22.7196,75.8577,'Asia/Kolkata'],
-  ['Patna, India',25.5941,85.1376,'Asia/Kolkata'],['Chandigarh, India',30.7333,76.7794,'Asia/Kolkata'],
+  ['New Delhi, India',28.6139,77.209,'Asia/Kolkata','Delhi'],['Jaipur, India',26.9124,75.7873,'Asia/Kolkata','Rajasthan'],
+  ['Mumbai, India',19.076,72.8777,'Asia/Kolkata','Maharashtra'],['Bengaluru, India',12.9716,77.5946,'Asia/Kolkata','Karnataka'],
+  ['Chennai, India',13.0827,80.2707,'Asia/Kolkata','Tamil Nadu'],['Kolkata, India',22.5726,88.3639,'Asia/Kolkata','West Bengal'],
+  ['Ahmedabad, India',23.0225,72.5714,'Asia/Kolkata','Gujarat'],['Pune, India',18.5204,73.8567,'Asia/Kolkata','Maharashtra'],
+  ['Lucknow, India',26.8467,80.9462,'Asia/Kolkata','Uttar Pradesh'],['Hyderabad, India',17.385,78.4867,'Asia/Kolkata','Telangana'],
+  ['Bhopal, India',23.2599,77.4126,'Asia/Kolkata','Madhya Pradesh'],['Indore, India',22.7196,75.8577,'Asia/Kolkata','Madhya Pradesh'],
+  ['Patna, India',25.5941,85.1376,'Asia/Kolkata','Bihar'],['Chandigarh, India',30.7333,76.7794,'Asia/Kolkata','Chandigarh'],
   ['London, United Kingdom',51.5074,-0.1278,'Europe/London'],['New York, USA',40.7128,-74.006,'America/New_York'],
   ['Los Angeles, USA',34.0522,-118.2437,'America/Los_Angeles'],['Dubai, UAE',25.2048,55.2708,'Asia/Dubai'],
   ['Singapore',1.3521,103.8198,'Asia/Singapore'],['Sydney, Australia',-33.8688,151.2093,'Australia/Sydney'],
   ['Kathmandu, Nepal',27.7172,85.324,'Asia/Kathmandu'],['Toronto, Canada',43.6532,-79.3832,'America/Toronto']
-].map(([name,lat,lon,tz])=>({name,lat,lon,tz}));
+].map(([name,lat,lon,tz,state])=>({name,lat,lon,tz,state}));
 export const DAY = 86400000, YEAR = 365.24219 * DAY;
 export const norm = (x,m=360) => ((x%m)+m)%m;
 export const signOf = x => Math.floor(norm(x)/30);
@@ -165,10 +165,11 @@ export function makeVarga(planets,n,override,settings={}) {
   const complete=POINTS.every(name=>override?.[name]!=null);
   return {id:n,signs,sources,statuses:chartStatuses(planets,signs),source:complete?'JHora / practitioner':POINTS.some(name=>override?.[name]!=null)?'Mixed sources':'Calculated',complete};
 }
+export const EXALTATION_SIGNS=Object.freeze({Sun:0,Moon:1,Mars:9,Mercury:5,Jupiter:3,Venus:11,Saturn:6});
 export function dignity(planet,sign) {
-  const exalt={Sun:0,Moon:1,Mars:9,Mercury:5,Jupiter:3,Venus:11,Saturn:6};
-  if(exalt[planet]===sign) return 'Exalted';
-  if(exalt[planet]!=null&&norm(exalt[planet]+6,12)===sign) return 'Debilitated';
+  const exaltation=EXALTATION_SIGNS[planet];
+  if(exaltation===sign) return 'Exalted';
+  if(exaltation!=null&&norm(exaltation+6,12)===sign) return 'Debilitated';
   if(LORDS[sign]===planet) return 'Own sign';
   return '—';
 }

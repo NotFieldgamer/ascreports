@@ -35,9 +35,9 @@ export async function initializeSwiss({readData,onProgress=()=>{}}={}){
     const result=wasm._swe_houses_ex(jd(date),0,lat,lon,system.charCodeAt(0),cusps,axes);if(result<0)return null;
     const a=ayanamsa(date,mode),x=read(axes,10);return {ascendant:norm(x[0]-a),midheaven:norm(x[1]-a),armc:x[2],cusps:read(cusps,13).slice(1).map(l=>norm(l-a))};
   });}
-  function riseSet(date,lat,lon,direction,definition='centre',positionMode='true'){
+  function riseSet(date,lat,lon,direction,definition='centre',positionMode='true',atmosphere={}){
     for(let i=0;i<3;i++)wasm.HEAPF64[geo/8+i]=[lon,lat,0][i];clear();
-    const flags=(direction===1?1:2)|(definition==='centre'?256|512:0),result=wasm._swe_rise_trans(jd(date),0,0,2|(positionMode==='true'?16:0),flags,geo,0,0,event,err);
+    const flags=(direction===1?1:2)|(definition==='centre'?256|512:0),result=wasm._swe_rise_trans(jd(date),0,0,2|(positionMode==='true'?16:0),flags,geo,atmosphere.pressure??0,atmosphere.temperature??0,event,err);
     if(result===-2)return null;if(result<0)throw Error(wasm.UTF8ToString(err));return (read(event,1)[0]-JD0)*DAY;
   }
   const provider={id:'swiss-2015-de431',version,description:'Swiss Ephemeris '+version+' · JPL DE431 · no Moshier fallback',ayanamsa,houses,riseSet,

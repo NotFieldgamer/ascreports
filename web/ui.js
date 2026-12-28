@@ -1,4 +1,5 @@
-import {chartPlanetStatus,PLANET_STATUS_LEGEND,SIGNS,SIGN_SHORT,POINTS,PLANETS,ABBR,COLORS,norm,houseFrom} from './engine.js';
+import {chartPlanetStatus,POINTS,SIGNS} from './engine.js';
+import {chartHouses} from './chart-labels.js';
 export function esc(value='') {return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const paths={
   grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -18,6 +19,7 @@ const paths={
   info:'M12 3a9 9 0 1 0 .01 0 M12 11v6 M12 7v.5',external:'M14 3h7v7 M21 3L10 14 M10 3H3v18h18v-7',
   edit:'M15 4l5 5 M3 21l5-1L21 7l-5-5L3 16v5z',trash:'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
   menu:'M3 6h18 M3 12h18 M3 18h18',moon:'M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13z',sun:'M12 8a4 4 0 1 0 .01 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1',
+  appearance:'M12 3a9 9 0 1 0 .01 0 M12 3v18 M12 7l4-3 M12 12l7-5 M12 17l9-6 M12 21l7-5',
   shield:'M12 2l9 4v6c0 6-9 10-9 10S3 18 3 12V6l9-4z M8 12l3 3 5-6',calendar:'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18 M7 14h3 M14 14h3',
   copy:'M8 8h13v13H8z M4 16H2V2h14v2',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z M12 9a3 3 0 1 0 .01 0',
   lock:'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',heart:'M12 21L3 12C-3 5 7-1 12 6c5-7 15-1 9 6l-9 9z',
@@ -27,23 +29,21 @@ const paths={
 };
 export function icon(name,size=20,cls='') {return `<svg class="icon ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.spark}"/></svg>`;}
 export function logo() {return `<svg viewBox="0 0 48 48" class="brand-mark" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="13"/><path d="M24 1v46M1 24h46M8 8l32 32M8 40L40 8M24 7l17 17-17 17L7 24z"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>`;}
-export const NORTH_CENTERS=[[200,111],[110,61],[61,110],[110,200],[61,290],[110,339],[200,290],[290,339],[339,290],[290,200],[339,110],[290,61]];
-export const SOUTH_CELLS=[[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]];
 export function chartSVG(chart,{style='north',reference='Ascendant',label='',compact=false}={}) {
-  const base=chart.signs[reference]??chart.signs.Ascendant;
-  const title=`D-${chart.id} ${label}. ${reference} reference. ${style==='north'?'North':'South'} Indian chart. `+POINTS.map(p=>`${p} ${SIGNS[chart.signs[p]]} ${chartPlanetStatus(chart,p).text}`).join(', ');
+  const south=style==='south';
+  const title=`D-${chart.id} ${label}. ${reference} reference. ${south?'South':'North'} Indian chart. `+POINTS.map(p=>`${p} ${SIGNS[chart.signs[p]]} ${chartPlanetStatus(chart,p).text}`).join(', ');
   let svg=`<svg class="kundali-svg ${compact?'compact':''}" viewBox="0 0 400 400" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>`;
-  if(style==='north') {
-    svg+=`<path d="M200 20l90 90-90 90-90-90z" fill="#f1eef9"/><path d="M20 20h360v360H20z M200 20l180 180-180 180L20 200z M20 20l360 360M20 380L380 20" fill="none" stroke="#c6bedb" stroke-width="1.25"/>`;
-    NORTH_CENTERS.forEach(([x,y],i)=>{const sign=norm(base+i,12),names=POINTS.filter(p=>chart.signs[p]===sign),small=[1,2,4,5,7,8,10,11].includes(i),crowded=small&&names.length>6,cols=crowded?3:small?2:3;const sy=y-(crowded?30:small?14:27);svg+=`<text x="${x}" y="${sy}" text-anchor="middle" fill="#9184a8" font-size="11" font-family="Arial,sans-serif">${sign+1}</text>`;
-      const lines=[];for(let j=0;j<names.length;j+=cols)lines.push(names.slice(j,j+cols));
-      lines.forEach((line,j)=>{const start=x-(line.length-1)*(crowded?11:14);line.forEach((p,k)=>{svg+=`<text x="${start+k*(crowded?22:28)}" y="${y+(crowded?1:5)+j*(crowded?14:18)-(lines.length-1)*6}" text-anchor="middle" fill="${COLORS[p]}" font-size="${compact?13:14}" font-weight="600" font-family="Arial,sans-serif">${ABBR[p]}${chartPlanetStatus(chart,p).code?`<tspan font-size="8" dy="-5">${chartPlanetStatus(chart,p).code}</tspan>`:''}</text>`;});});
-    });
-  } else {
-    SOUTH_CELLS.forEach(([x,y],s)=>{const px=20+x*90,py=20+y*90,names=POINTS.filter(p=>chart.signs[p]===s),cols=names.length>6?3:2,rows=Math.ceil(names.length/cols),step=Math.min(18,48/Math.max(1,rows-1));svg+=`<rect x="${px}" y="${py}" width="90" height="90" fill="${s===base?'#f1eef9':'transparent'}" stroke="#c6bedb" stroke-width="1.25"/><text x="${px+9}" y="${py+18}" fill="#9184a8" font-size="11" font-family="Arial,sans-serif">${SIGN_SHORT[s]}</text>`;names.forEach((p,j)=>{svg+=`<text x="${px+(cols===3?17:24)+(j%cols)*(cols===3?28:36)}" y="${py+35+Math.floor(j/cols)*step}" text-anchor="middle" fill="${COLORS[p]}" font-size="13" font-weight="600" font-family="Arial,sans-serif">${ABBR[p]}${chartPlanetStatus(chart,p).code?`<tspan font-size="8" dy="-5">${chartPlanetStatus(chart,p).code}</tspan>`:''}</text>`;});});
-    svg+=`<text x="200" y="193" text-anchor="middle" fill="#6457a1" font-size="26" font-family="Georgia,serif">D-${chart.id}</text><text x="200" y="217" text-anchor="middle" fill="#9184a8" font-size="12" font-family="Arial,sans-serif">${esc(reference==='Ascendant'?'Lagna':reference)} reference</text>`;
+  if (!south) svg+='<path d="M200 20l90 90-90 90-90-90z" fill="#f1eef9"/><path d="M20 20h360v360H20z M200 20l180 180-180 180L20 200z M20 20l360 360M20 380L380 20" fill="none" stroke="#c6bedb" stroke-width="1.25"/>';
+  for (const {cell,highlighted,sign,labels,size} of chartHouses(chart,style,reference)) {
+    if (cell) svg+=`<rect x="${cell.x}" y="${cell.y}" width="90" height="90" fill="${highlighted?'#f1eef9':'transparent'}" stroke="#c6bedb" stroke-width="1.25"/>`;
+    svg+=`<text x="${sign.x}" y="${sign.y}" class="chart-sign" text-anchor="${sign.align}" fill="#535e78" font-size="12" font-family="Inter,Arial,sans-serif">${sign.text}</text>`;
+    for (const {x,y,text,color,status} of labels) {
+      const marker=status?`<tspan dx=".75" dy="${-size*.34}" font-size="${Math.max(6.5,size*.46)}">${status}</tspan>`:'';
+      svg+=`<text x="${x}" y="${y}" class="chart-planet" text-anchor="middle" fill="${color}" font-size="${size}" font-weight="750" font-family="Inter,Arial,sans-serif">${text}${marker}</text>`;
+    }
   }
-  return svg+`<text x="200" y="395" text-anchor="middle" fill="#625d73" font-size="9" font-family="Arial,sans-serif">R Retrograde · E Exalted · D Debilitated</text></svg>`;
+  if (south) svg+=`<text x="200" y="193" text-anchor="middle" fill="#6457a1" font-size="26" font-family="Georgia,serif">D-${chart.id}</text><text x="200" y="217" text-anchor="middle" fill="#9184a8" font-size="12" font-family="Arial,sans-serif">${esc(reference==='Ascendant'?'Lagna':reference)} reference</text>`;
+  return svg+'<text x="200" y="395" text-anchor="middle" fill="#625d73" font-size="10" font-family="Arial,sans-serif">R Retrograde · E Exalted · D Debilitated</text></svg>';
 }
 export function table(columns,rows,{cls='',empty='No data supplied yet.'}={}) {
   if(!rows?.length)return `<div class="empty-inline">${icon('info')}<span>${esc(empty)}</span></div>`;

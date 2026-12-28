@@ -1,7 +1,7 @@
 import {icon} from './ui.js';
 
 const tabs=[
-  ['overview','grid','Home'],['charts','chart','Charts'],['transits','orbit','Gochar'],['reports','file','Reports']
+  ['overview','grid','Home'],['charts','chart','Charts'],['transits','orbit','Gochar'],['calendar','calendar','Calendar'],['reports','file','Reports']
 ];
 
 export function enableAndroidSurface() {

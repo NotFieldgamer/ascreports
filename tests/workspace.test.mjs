@@ -29,5 +29,5 @@ test('unfinished database setup has a clear signed-in state and never loses an u
  const client={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({error:{code:'PGRST205'}})})})}),rpc:async()=>({error:{code:'PGRST202'}})},repo=supabaseWorkspaceRepository(client,'user_fixture');
  await assert.rejects(repo.load(),WorkspaceSetupRequired);
  const sync=new WorkspaceSync(repo,{delay:10000});sync.enqueue({profiles:[{name:'Pending setup draft'}]});await assert.rejects(sync.flush(),WorkspaceSetupRequired);assert.equal(sync.queued.profiles[0].name,'Pending setup draft');sync.dispose();
- const html=authView({user:{id:'user_fixture',email:'owner@example.com'},storageSetupNeeded:true,databasePending:false},true);assert.ok(html.includes('Private chart saving is awaiting database setup'));assert.ok(html.includes('Retry opening my charts'));assert.ok(!html.includes('id="clerk-auth"'));
+ const html=authView({user:{id:'user_fixture',email:'owner@example.com'},storageSetupNeeded:true,databasePending:false},true);assert.ok(html.includes('Online chart saving is temporarily unavailable'));assert.ok(html.includes('Retry opening my charts'));assert.ok(!html.includes('id="clerk-auth"'));
 });
