@@ -14,11 +14,17 @@ android {
         applicationId 'app.ascreports.mobile'
         minSdk 29
         targetSdk 36
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 3
+        versionName '2.0.0'
     }
 
     sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/launcher-res').get().asFile
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/mobile-assets').get().asFile
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
 }
 
 def launcherResources = tasks.register('prepareLauncherIcon', Copy) {
@@ -28,6 +34,20 @@ def launcherResources = tasks.register('prepareLauncherIcon', Copy) {
 }
 tasks.named('preBuild') { dependsOn launcherResources }
 
+def mobileAssets = tasks.register('prepareMobileAssets', Sync) {
+    from rootProject.layout.projectDirectory.dir('../dist')
+    into layout.buildDirectory.dir('generated/mobile-assets/site')
+    exclude 'sw.js', '.well-known/**'
+    doFirst {
+        if (!rootProject.file('../dist/native-build.json').exists()) {
+            throw new GradleException('Run node scripts/build-android.mjs before building Android.')
+        }
+    }
+}
+tasks.named('preBuild') { dependsOn mobileAssets }
+
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    implementation 'androidx.activity:activity:1.13.1'
+    implementation 'androidx.webkit:webkit:1.18.0'
+    testImplementation 'junit:junit:4.13.2'
 }
