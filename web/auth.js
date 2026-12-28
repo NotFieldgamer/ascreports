@@ -1,7 +1,8 @@
 import {APP_CONFIG,authConfigured} from './config.js';
 import {clerkFrontendDomain,normalizeClerkUser} from './auth-identity.js';
 import {CLERK_APPEARANCE} from './clerk-appearance.js';
-import {isNativeAndroid} from './native-android.js';
+import {isNativeAndroid,requestNativeGoogleCredential,clearNativeGoogleState} from './native-android.js';
+import {resolveGoogleClientId,completeGoogleClerkSignIn} from './native-google.js';
 let initialization=null,clerk=null,mounted=null,mountEpoch=0;
 const scripts=new Map();
 function authURL(mode){
@@ -22,7 +23,17 @@ export async function initializeAuth(){
 }
 export function activeClerk(){return clerk;}
 export async function verifiedUser(){const c=await initializeAuth();return c?normalizeClerkUser(c.user,c.session):null;}
-export async function signOut(){const c=await initializeAuth();if(c?.session)await c.signOut({sessionId:c.session.id});}
+export async function signOut(){const c=await initializeAuth();if(c?.session)await c.signOut({sessionId:c.session.id});await clearNativeGoogleState().catch(()=>{});}
+export async function signInWithNativeGoogle(){
+ const c=await initializeAuth();
+ if(!c||!isNativeAndroid())throw new Error('Open the Android app to use Google sign-in.');
+ const webClientId=await resolveGoogleClientId(APP_CONFIG);
+ const credential=await requestNativeGoogleCredential(webClientId);
+ await completeGoogleClerkSignIn(c,credential,{signInUrl:authURL('signin'),signUpUrl:authURL('signup'),
+  continueSignUpUrl:authURL('signup'),firstFactorUrl:authURL('signin'),secondFactorUrl:authURL('signin'),
+  signInForceRedirectUrl:authURL('complete'),signUpForceRedirectUrl:authURL('complete')});
+ return normalizeClerkUser(c.user,c.session);
+}
 export async function manageAccount(){const c=await initializeAuth();if(!c?.user)throw new Error('Sign in to manage your account.');c.openUserProfile();}
 export function observeAuth(listener){if(!clerk)return ()=>{};const identity=(user,session)=>[user?.id,session?.id,session?.status].join('|');let previous=identity(clerk.user,clerk.session);return clerk.addListener(({user,session})=>{const next=identity(user,session);if(next===previous)return;previous=next;listener(normalizeClerkUser(user,session));});}
 export function unmountAuthWidgets(){mountEpoch++;if(mounted&&clerk){if(mounted.mode==='signup')clerk.unmountSignUp(mounted.node);else clerk.unmountSignIn(mounted.node);}mounted=null;}

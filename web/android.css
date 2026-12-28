@@ -6,6 +6,8 @@
 [data-native="android"][data-keyboard="open"] .main { padding-bottom: 20px; }
 [data-native="android"] :is(.cl-socialButtons,.cl-dividerRow,.ascreports-clerk-social,.ascreports-clerk-divider) { display: none !important; }
 [data-native="android"] .native-signin-help { margin: 8px 0 12px; font-size: .78rem; color: #63738b; }
+[data-native="android"] .native-google-button { min-height: 48px; margin: 4px 0 10px; background: #fff; border: 1px solid #d5dce8; color: #26344a; box-shadow: 0 3px 10px #2536530a; }
+[data-native="android"] .native-google-g { font-family: Arial,sans-serif; color: #4285f4; font-size: 22px; font-weight: 700; margin-right: 7px; }
 
 @media (max-width: 800px) {
   [data-surface="android"] {

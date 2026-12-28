@@ -1,4 +1,4 @@
-# Ascreports for Android 2.0
+# Ascreports for Android 2.1
 
 This release is an Android application with its own Activity, Android System WebView, packaged interface and calculation engine. Opening it does not launch Chrome or a browser tab. The shared JavaScript calculation engine and mobile interface run inside the app; the screens are not a complete rewrite using native Android widgets.
 
@@ -18,12 +18,18 @@ The Android build copies `dist` into generated build assets rather than the sour
 - Android 10 or newer and a current Android System WebView. Chrome is not required to launch the app.
 - The interface and calculation data are bundled. Local charts can be opened offline using Open local workspace. Sign-in, cloud sync and online place searches need internet.
 - Clerk email/password, signup, email verification and account management stay in the app. The same Clerk session token is passed to Supabase; policies use the Clerk account identity. Browser sessions are not copied into the app. Sign in again to restore cloud charts.
-- Social provider buttons are hidden in the embedded sign-in surface. Google and other social providers need a separately registered native authentication flow; do not spoof the browser user agent or embed a provider that forbids WebView authentication. Website social sign-in remains available.
+- Continue with Google uses Android Credential Manager, then Clerk’s supported Google-token authentication and callback APIs in the existing app session. It needs a Google OAuth Web client ID shared with Clerk and an Android OAuth registration for this package/signing certificate. See [GOOGLE_SIGN_IN_SETUP.md](GOOGLE_SIGN_IN_SETUP.md). Other web social-provider buttons remain hidden. Google authorization pages are never embedded or user-agent-spoofed.
 - PDF, HTML, JSON, CSV, SVG, image and ZIP exports stream in acknowledged chunks to temporary app storage, then use Android's system Save picker. Files can be opened or shared after saving. Cancellation, disk errors and incomplete transfers are reported. Each export is limited to 128 MB.
 - Imports and attachments use the Android system file picker. No broad device-storage permission is requested.
 - The native message bridge is restricted to the app's own HTTPS origin and main frame. Local file access is disabled; mixed content is refused; SSL verification is never bypassed; release WebView debugging is disabled.
 - Android Back closes the app drawer/chart dialog, follows navigation history and backgrounds the app at its start screen. Keyboard and system bars have dedicated insets. App pause flushes queued saves; resume refreshes live gochar and retries pending sync.
 - External reference links can open a browser deliberately. Opening the app itself never hands off to a browser.
+
+## Google sign-in configuration
+
+Set the public `PUBLIC_GOOGLE_WEB_CLIENT_ID` build value after registering the Google clients. This is a public ID, not a secret. The build publishes `android-auth.json` with this ID and the Clerk instance hostname. If the APK has no bundled Google ID, it can retrieve that same-instance public setup from the deployed site; configuring it later does not require reinstalling this APK. Missing configuration shows a clear setup message and leaves email/password available.
+
+Google credentials cross the existing origin-restricted, main-frame-only bridge in memory. Clerk validates the original Google token and completes sign-in/signup/MFA; the existing Clerk session token continues to authorize Supabase. The app does not infer ownership from a Google email or rewrite database owner IDs. No Google secret, Clerk secret or Supabase service-role key is packaged.
 
 ## Updates and verification
 

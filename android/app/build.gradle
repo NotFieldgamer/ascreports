@@ -14,8 +14,8 @@ android {
         applicationId 'app.ascreports.mobile'
         minSdk 29
         targetSdk 36
-        versionCode 3
-        versionName '2.0.0'
+        versionCode 4
+        versionName '2.1.0'
     }
 
     sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/launcher-res').get().asFile
@@ -49,5 +49,8 @@ tasks.named('preBuild') { dependsOn mobileAssets }
 dependencies {
     implementation 'androidx.activity:activity:1.13.1'
     implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
     testImplementation 'junit:junit:4.13.2'
 }

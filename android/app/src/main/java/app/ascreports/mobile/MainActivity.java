@@ -55,6 +55,7 @@ public final class MainActivity extends ComponentActivity {
     private volatile Transfer transfer;
     private volatile boolean destroyed;
     private boolean keyboardOpen;
+    private GoogleSignInController googleSignIn;
     private final ActivityResultLauncher<Intent> savePicker=registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),result->saveResult(result.getResultCode(),result.getData()));
     private final ActivityResultLauncher<Intent> importPicker=registerForActivityResult(
@@ -120,6 +121,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     @SuppressWarnings("SetJavaScriptEnabled") private void configureWebView() {
+        googleSignIn=new GoogleSignInController(this);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false); settings.setAllowContentAccess(true);
@@ -195,6 +197,11 @@ public final class MainActivity extends ComponentActivity {
                 JSONObject value=new JSONObject(data);
                 if ("theme".equals(value.optString("type"))) { nativeTheme(value.optBoolean("dark")); return; }
                 if ("ready".equals(value.optString("type"))) { progress.setVisibility(View.GONE); return; }
+                String id=value.optString("id");
+                if (!id.matches("[a-zA-Z0-9-]{1,80}")) return;
+                if ("google-sign-in".equals(value.optString("type"))) { googleSignIn.signIn(id,value.optString("webClientId"),reply); return; }
+                if ("google-clear".equals(value.optString("type"))) { googleSignIn.clear(id,reply); return; }
+                if ("google-cancel".equals(value.optString("type"))) { googleSignIn.cancel(id); return; }
                 files.execute(()->exportMessage(value,reply));
             } catch (Exception ignored) { /* Malformed messages never expose account data. */ }
         });
@@ -311,6 +318,7 @@ public final class MainActivity extends ComponentActivity {
     @Override protected void onPause() { event("pause",""); if (web!=null) web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
     @Override protected void onDestroy() {
         destroyed=true;
+        if (googleSignIn!=null) googleSignIn.close();
         if (filePicker!=null) filePicker.onReceiveValue(null);
         Transfer current=transfer; if (current!=null) files.execute(()->disposeTransfer(current));
         files.shutdown(); if (web!=null) { root.removeView(web); web.destroy(); } super.onDestroy();

@@ -1,7 +1,7 @@
 import {authConfigured,databaseConfigured} from './config.js';
 import {isNativeAndroid} from './native-android.js';
 import {createWorkspaceSync,evidenceFor} from './cloud.js';
-import {initializeAuth,verifiedUser,signOut,manageAccount,observeAuth} from './auth.js';
+import {initializeAuth,verifiedUser,signOut,manageAccount,observeAuth,signInWithNativeGoogle} from './auth.js';
 import {readWorkspace,writeWorkspace,setStorageOwner,clearWorkspaceCache} from './storage.js';
 import {defaultGochar,reopenGochar,gocharAtNow,refreshGochar,calculateGochar,chosenPlanets,compareGochar,findGocharIngresses,gocharReportSections} from './gochar.js';
 import {DAY,validateProfile,validateOverrides} from './engine.js';
@@ -35,6 +35,13 @@ export function createStudio(ctx){
  }
  function updateGochar(patch,{cache=null}={}){const next={...gocharOptions(),...patch};calculateGochar(ctx.model(),next);if(!chosenPlanets(next).length)throw new Error('Choose at least one transit planet.');gocharEditing=false;state.settings.gochar=next;ctx.setGocharCache(cache);ctx.invalidateReports();ctx.persist();ctx.render(true);}
  async function action(action,button,id){
+  if(action==='native-google-sign-in'){
+   if(account.user)return true;
+   const ticket=epoch;button.disabled=true;const label=button.innerHTML;button.textContent='Opening Google sign-in…';
+   try{await initializeAuth();watchAuth();const user=await signInWithNativeGoogle();if(ticket===epoch&&user)await openCloud(user);}
+   catch(error){if(ticket===epoch){account.error=error.code==='AUTH_CANCELLED'?'':error.message;account.message=error.code==='AUTH_CANCELLED'?'Google sign-in cancelled.':'';ctx.render();}}
+   finally{if(button.isConnected){button.disabled=false;button.innerHTML=label;}}return true;
+  }
   if(action==='auth-mode'){account.authMode=id==='signup'?'signup':'signin';account.error='';account.message='';const url=new URL(location.href);url.searchParams.set('auth',account.authMode);url.hash='';history.replaceState({},'',url);ctx.render();return true;}
   if(action==='enter-local'){openLocal();return true;}
   if(action==='show-auth'){const ticket=++epoch,url=new URL(location.href);url.searchParams.set('auth','signin');url.hash='';history.replaceState({},'',url);account.phase='auth';account.authMode='signin';account.busy=authConfigured;account.error='';ctx.render();try{const user=await verifiedUser();if(authConfigured)watchAuth();if(ticket!==epoch)return true;if(user)await openCloud(user);else{account.busy=false;ctx.render();}}catch(error){if(ticket===epoch){account.busy=false;account.error=error.message;ctx.render();}}return true;}
