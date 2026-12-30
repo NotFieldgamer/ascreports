@@ -306,3 +306,7 @@
 @media(max-width:1200px){.yoga-pancha-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.yoga-counts,.yoga-pancha-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.yoga-cards{grid-template-columns:minmax(0,1fr)}.yoga-summary,.yoga-feature{padding:16px}.yoga-card{padding:14px}}
 @media(max-width:380px){.yoga-pancha-grid{grid-template-columns:minmax(0,1fr)}.yoga-counts{gap:8px}.yoga-counts>div{padding:12px}}
+.footer-note .about-button,.auth-privacy .about-button{font:inherit;color:inherit;min-height:32px;padding:4px 0}
+[data-surface="android"] .about-button{min-height:44px}
+.about-app p{line-height:1.65;overflow-wrap:anywhere}
+.about-app h3{margin-top:20px}

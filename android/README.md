@@ -24,6 +24,7 @@ The Android build copies `dist` into generated build assets rather than the sour
 - The native message bridge is restricted to the app's own HTTPS origin and main frame. Local file access is disabled; mixed content is refused; SSL verification is never bypassed; release WebView debugging is disabled.
 - Android Back closes the app drawer/chart dialog, follows navigation history and backgrounds the app at its start screen. Keyboard and system bars have dedicated insets. App pause flushes queued saves; resume refreshes live gochar and retries pending sync.
 - External reference links can open a browser deliberately. Opening the app itself never hands off to a browser.
+- About & licences opens from the sign-in or workspace footer. The corresponding source download is kept inside this dialog rather than displayed on everyday screens.
 
 ## Google sign-in configuration
 
@@ -36,3 +37,5 @@ Google credentials cross the existing origin-restricted, main-frame-only bridge 
 This is a packaged snapshot: website changes require rebuilding the APK. Use the same release signing key to update an installed version. The old browser launcher's local browser-only data does not migrate automatically; export a backup before upgrading if that data is not in the cloud.
 
 Verify build/lint, native export policy tests, shared connection/privacy/report tests, release signature, Android launch, offline sample charts, Back navigation and Android Save/Open behavior. Live Clerk login and cross-device Supabase acceptance tests remain with the owner as requested. Keep verification results separate from unperformed checks.
+
+The owner has confirmed successful Google sign-in, saved-chart restoration, cloud sync and combined Lahiri + KP PDF export on their phone for version 2.1.0. The personal-use finalization keeps version name 2.1.0, package `app.ascreports.mobile`, APK filename and the existing signing identity; Android version code 5 allows installation over the tested build.
