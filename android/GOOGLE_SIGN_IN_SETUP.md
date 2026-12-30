@@ -1,6 +1,8 @@
 # Enable Google sign-in in Ascreports Android 2.1
 
-The APK includes **Continue with Google**, Android Credential Manager and the Clerk token/callback flow. Google OAuth clients have not been created yet, so a real Google sign-in cannot be completed or verified until the setup below is finished. Email/password remains available.
+Google sign-in is configured for the existing Ascreports deployment. The owner has confirmed successful Google sign-in, saved-chart restoration, cloud sync and combined Lahiri + KP PDF export on their phone. No new client registration or certificate update is needed for the finalized 2.1.0 APK. Keep the existing package name and release signing key.
+
+The steps below document the setup for maintenance or recovery. The APK uses Android Credential Manager and the Clerk token/callback flow. Email/password remains available.
 
 ## How this build connects
 
